@@ -144,12 +144,12 @@ async function loadProjectsForService(serviceSlug: string): Promise<ProjectTile[
 }
 
 /**
- * Fallback: if a service has published photos but no Projects grouping them,
- * synthesize one tile per photo so the category page still shows the work.
- * This is what keeps /categories/barn-doors showing content even before
- * admin has manually assembled Projects.
+ * Fallback when NO Projects exist for this service: synthesize one virtual
+ * Project per published photo so the category page still shows the work.
+ * When even one real Project exists, we prefer those and hide the orphans
+ * entirely — one tile per job, no duplicates.
  */
-async function loadOrphanPhotoTiles(serviceSlug: string, excludeAssetIds: Set<string>): Promise<ProjectTile[]> {
+async function loadOrphanPhotoTiles(serviceSlug: string): Promise<ProjectTile[]> {
   try {
     const assets = await db.asset.findMany({
       where: {
@@ -177,36 +177,34 @@ async function loadOrphanPhotoTiles(serviceSlug: string, excludeAssetIds: Set<st
       },
     });
 
-    return assets
-      .filter((a) => !excludeAssetIds.has(a.id))
-      .map((a) => ({
-        id: `asset:${a.id}`,
-        slug: a.id,
-        title: a.title ?? "",
-        location: a.location,
-        areaSlug: a.areaSlug,
-        hero: {
-          url: a.secureUrl,
+    return assets.map((a) => ({
+      id: `asset:${a.id}`,
+      slug: a.id,
+      title: a.title ?? "",
+      location: a.location,
+      areaSlug: a.areaSlug,
+      hero: {
+        url: a.secureUrl,
+        publicId: a.publicId,
+        alt: a.alt,
+        width: a.width,
+        height: a.height,
+      },
+      photos: [
+        {
+          id: a.id,
           publicId: a.publicId,
+          secureUrl: a.secureUrl,
+          kind: a.kind,
           alt: a.alt,
+          title: a.title,
+          description: a.description,
           width: a.width,
           height: a.height,
         },
-        photos: [
-          {
-            id: a.id,
-            publicId: a.publicId,
-            secureUrl: a.secureUrl,
-            kind: a.kind,
-            alt: a.alt,
-            title: a.title,
-            description: a.description,
-            width: a.width,
-            height: a.height,
-          },
-        ],
-        photoCount: 1,
-      }));
+      ],
+      photoCount: 1,
+    }));
   } catch {
     return [];
   }
@@ -217,11 +215,11 @@ export default async function CategoryServicePage({ params }: Props) {
   if (!service) notFound();
 
   const projects = await loadProjectsForService(service.slug);
-  const linkedAssetIds = new Set<string>();
-  for (const p of projects) for (const ph of p.photos) linkedAssetIds.add(ph.id);
-  const orphans = await loadOrphanPhotoTiles(service.slug, linkedAssetIds);
-
-  const allTiles = [...projects, ...orphans];
+  // Only fall back to orphan photos when NO real Projects exist. Otherwise
+  // we'd show the same job multiple times (once as a Project, again per
+  // loose photo) — Brandon's "4 jobs = 4 tiles" rule.
+  const allTiles =
+    projects.length > 0 ? projects : await loadOrphanPhotoTiles(service.slug);
 
   return (
     <main className="bg-cream px-4 pb-20 pt-24 md:px-8">
