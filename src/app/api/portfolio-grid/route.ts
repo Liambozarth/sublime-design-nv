@@ -28,6 +28,8 @@ export async function GET(req: Request) {
   const context = searchParams.get("context")?.trim() || null;
   const area = searchParams.get("area")?.trim() || null;
   const material = searchParams.get("material")?.trim() || null;
+  const finish = searchParams.get("finish")?.trim() || null;
+  const color = searchParams.get("color")?.trim() || null; // "brand:code"
   const kindRaw = searchParams.get("kind");
   const kind =
     kindRaw === "IMAGE" || kindRaw === "VIDEO" ? kindRaw : null;
@@ -72,6 +74,27 @@ export async function GET(req: Request) {
         },
       ],
     });
+  }
+
+  if (finish) {
+    and.push({ finish });
+  }
+
+  if (color) {
+    // color param is "brand:code" (lowercased). Split, match case-insensitively.
+    const [brand, code] = color.split(":");
+    if (brand && code) {
+      and.push({
+        paintColors: {
+          some: {
+            paintColor: {
+              brand: { equals: brand, mode: "insensitive" },
+              code: { equals: code, mode: "insensitive" },
+            },
+          },
+        },
+      });
+    }
   }
 
   if (q) {
@@ -157,6 +180,8 @@ export async function GET(req: Request) {
     context !== null ||
     area !== null ||
     material !== null ||
+    finish !== null ||
+    color !== null ||
     kindRaw !== null;
 
   if (!hasPaginationOrFilters) {

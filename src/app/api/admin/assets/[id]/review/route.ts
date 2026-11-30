@@ -32,7 +32,18 @@ type ReviewFields = {
   location?: string | null;
   keywords?: string[];
   materials?: string[];
+  finish?: string | null;
 };
+
+const VALID_FINISHES = new Set([
+  "stain-grade",
+  "paint-grade",
+  "natural-clear",
+  "matte",
+  "satin",
+  "gloss",
+  "mixed",
+]);
 
 type ReviewBody = {
   action?: "approve" | "reject";
@@ -222,6 +233,15 @@ export async function POST(request: NextRequest, { params }: Params) {
           : new Date()
         : null;
 
+      // Finish: accept from the allowlist; explicit null clears it.
+      const finishInput = fields.finish;
+      const finish =
+        finishInput === null
+          ? null
+          : typeof finishInput === "string" && VALID_FINISHES.has(finishInput.trim().toLowerCase())
+            ? finishInput.trim().toLowerCase()
+            : undefined; // undefined = leave field alone
+
       return tx.asset.update({
         where: { id: params.id },
         data: {
@@ -238,6 +258,7 @@ export async function POST(request: NextRequest, { params }: Params) {
           keywords,
           materials,
           searchText,
+          ...(finish !== undefined ? { finish } : {}),
           ...(renamed ? { publicId: renamed.publicId, secureUrl: renamed.secureUrl } : {}),
           tags: {
             create: tagRecords.map((tag) => ({ serviceTypeId: tag.id })),

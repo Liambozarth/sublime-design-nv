@@ -343,6 +343,7 @@ export default function PhotoLightbox({
                 exit={{ opacity: 0, y: 10 }}
                 transition={{ duration: 0.18 }}
                 className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 to-transparent p-4 pb-6 pt-16 text-white md:p-6 md:pb-8"
+                style={{ bottom: items.length > 1 ? "72px" : 0 }}
               >
                 <div className="pointer-events-auto mx-auto max-w-4xl">
                   {(activeItem.service || activeItem.area) && (
@@ -373,9 +374,102 @@ export default function PhotoLightbox({
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* ── Bottom filmstrip (Sprint 21) ───────────────────────
+              iOS-Photos-style faint thumbnail row pinned to the bottom.
+              Only shows when there are 2+ items, auto-scrolls the active
+              thumb into view, and tap jumps to that photo. Hidden while
+              controls are hidden so a clean view is one tap away. */}
+          <AnimatePresence>
+            {controlsVisible && items.length > 1 && (
+              <Filmstrip
+                items={items}
+                activeIndex={activeIndex}
+                onSelect={(i) => onIndexChange(i)}
+              />
+            )}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+// ── Filmstrip: faint thumbnail row at bottom of lightbox ─────────────
+function Filmstrip({
+  items,
+  activeIndex,
+  onSelect,
+}: {
+  items: PhotoLightboxItem[];
+  activeIndex: number;
+  onSelect: (index: number) => void;
+}) {
+  const stripRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll active thumb into view
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const thumb = strip.querySelector<HTMLButtonElement>(
+      `[data-strip-index="${activeIndex}"]`,
+    );
+    if (thumb) {
+      thumb.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [activeIndex]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 10 }}
+      transition={{ duration: 0.18 }}
+      className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-3"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div
+        ref={stripRef}
+        className="mx-auto flex max-w-5xl gap-1.5 overflow-x-auto px-1 scrollbar-none"
+        style={{ scrollbarWidth: "none" }}
+      >
+        {items.map((it, i) => {
+          const isActive = i === activeIndex;
+          // Build a tiny thumbnail URL — for Cloudinary, insert transforms;
+          // for a plain secureUrl, just let the browser scale it.
+          const thumbUrl = it.secureUrl.includes("/image/upload/")
+            ? it.secureUrl.replace(
+                "/image/upload/",
+                "/image/upload/c_fill,g_auto,w_120,h_80,q_auto,f_auto/",
+              )
+            : it.secureUrl.includes("/video/upload/")
+              ? it.secureUrl
+                  .replace(
+                    "/video/upload/",
+                    "/image/upload/c_fill,g_auto,w_120,h_80,q_auto,f_auto/",
+                  )
+                  .replace(/\.(mp4|mov|webm)$/i, ".jpg")
+              : it.secureUrl;
+          return (
+            <button
+              key={it.id}
+              type="button"
+              data-strip-index={i}
+              onClick={() => onSelect(i)}
+              aria-label={`Photo ${i + 1} of ${items.length}`}
+              className={`relative h-12 w-16 flex-shrink-0 overflow-hidden rounded-sm transition-all focus:outline-none md:h-14 md:w-20 ${
+                isActive
+                  ? "opacity-100 ring-2 ring-white"
+                  : "opacity-45 hover:opacity-80"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </button>
+          );
+        })}
+      </div>
+    </motion.div>
   );
 }
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TrackedLink from "@/components/analytics/TrackedLink";
-import SitePhoto from "@/components/SitePhoto";
 import ProjectCard from "@/components/projects/ProjectCard";
 import ProjectRecordCard from "@/components/projects/ProjectRecordCard";
 import ProjectSectionEmptyState from "@/components/projects/ProjectSectionEmptyState";
@@ -10,14 +9,103 @@ import BreadcrumbTrail from "@/components/seo/BreadcrumbTrail";
 import FAQSchema from "@/components/seo/FAQSchema";
 import LocalBusinessSchema from "@/components/seo/LocalBusinessSchema";
 import ServiceSchema from "@/components/seo/ServiceSchema";
+import FilterableGallery, { type FilterFacets } from "@/components/gallery/FilterableGallery";
 import { findService, ACTIVE_SERVICES } from "@/content/services";
 import { getProjectsByService } from "@/content/projects";
 import { getServiceContentAuditRowBySlug } from "@/lib/contentAudit.server";
 import { getServiceAssets } from "@/lib/portfolio.server";
-import type { ServiceGalleryAsset } from "@/lib/portfolio.server";
 import { buildQuoteHref } from "@/lib/publicLeadCtas";
 import { listPublicProjects } from "@/lib/projectRecords.server";
 import { buildFacetCanonical } from "@/lib/seo";
+import { db } from "@/lib/db";
+import { findArea } from "@/content/areas";
+
+/**
+ * Build the facets for the service-page gallery. Scoped to this service only
+ * — so the Finish/Color/Area/Material chips are the ones that actually appear
+ * on this service's photos.
+ * Sprint 21.
+ */
+async function loadServiceFacets(serviceSlug: string): Promise<FilterFacets> {
+  try {
+    const assets = await db.asset.findMany({
+      where: {
+        published: true,
+        OR: [
+          { primaryServiceSlug: serviceSlug },
+          { tags: { some: { serviceType: { slug: serviceSlug, tagType: "SERVICE" } } } },
+        ],
+      },
+      select: {
+        areaSlug: true,
+        materials: true,
+        finish: true,
+        paintColors: {
+          select: { paintColor: { select: { brand: true, name: true, code: true } } },
+        },
+      },
+    });
+
+    const areaSet = new Set<string>();
+    for (const a of assets) if (a.areaSlug) areaSet.add(a.areaSlug);
+    const areas = Array.from(areaSet)
+      .sort()
+      .map((slug) => ({ slug, label: findArea(slug)?.name ?? slug.replace(/-/g, " ") }));
+
+    const matCounts = new Map<string, number>();
+    for (const a of assets) {
+      for (const m of a.materials ?? []) {
+        const k = m.trim();
+        if (!k) continue;
+        matCounts.set(k, (matCounts.get(k) ?? 0) + 1);
+      }
+    }
+    const materials = Array.from(matCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([label, count]) => ({ label, count }));
+
+    const finishCounts = new Map<string, number>();
+    for (const a of assets) if (a.finish) finishCounts.set(a.finish, (finishCounts.get(a.finish) ?? 0) + 1);
+    const finishLabel = (slug: string) =>
+      ({ "stain-grade": "Stain Grade", "paint-grade": "Paint Grade", "natural-clear": "Natural / Clear", matte: "Matte", satin: "Satin", gloss: "Gloss", mixed: "Mixed" } as Record<string, string>)[slug] ?? slug.replace(/-/g, " ");
+    const finishes = Array.from(finishCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([slug, count]) => ({ slug, label: finishLabel(slug), count }));
+
+    const colorCounts = new Map<string, { label: string; count: number }>();
+    for (const a of assets) {
+      for (const link of a.paintColors ?? []) {
+        const c = link.paintColor;
+        if (!c) continue;
+        const key = `${c.brand}:${c.code}`.toLowerCase();
+        const existing = colorCounts.get(key);
+        if (existing) existing.count += 1;
+        else colorCounts.set(key, { label: c.name, count: 1 });
+      }
+    }
+    const colors = Array.from(colorCounts.entries())
+      .sort((a, b) => b[1].count - a[1].count)
+      .slice(0, 8)
+      .map(([slug, { label, count }]) => ({ slug, label, count }));
+
+    return {
+      services: ACTIVE_SERVICES.map((s) => ({ slug: s.slug, label: s.shortTitle })),
+      finishes,
+      colors,
+      areas,
+      materials,
+    };
+  } catch {
+    return {
+      services: ACTIVE_SERVICES.map((s) => ({ slug: s.slug, label: s.shortTitle })),
+      finishes: [],
+      colors: [],
+      areas: [],
+      materials: [],
+    };
+  }
+}
 
 const CTA_TRUST_ITEMS = ["Free quote", "Local install", "Built to fit", "Clear next steps"] as const;
 
@@ -51,147 +139,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function GalleryImage({
-  asset,
-  sizes,
-}: {
-  asset: ServiceGalleryAsset;
-  sizes: string;
-}) {
-  return (
-    <SitePhoto
-      publicId={asset.source === "cloudinary" ? asset.publicId : undefined}
-      imageUrl={asset.imageUrl}
-      alt={asset.alt}
-      sizes={sizes}
-      mode="gallery"
-    />
-  );
-}
-
-function GalleryMeta({ asset }: { asset: ServiceGalleryAsset }) {
-  if (!asset.title && !asset.location && !asset.serviceTags?.length && !asset.contextTags?.length) {
-    return null;
-  }
-
-  return (
-    <div className="border-t border-gray-200 bg-white px-4 py-3">
-      {asset.title ? <p className="text-sm font-medium text-charcoal">{asset.title}</p> : null}
-      {asset.location ? (
-        <p className="mt-1 text-xs uppercase tracking-widest text-gray-mid">{asset.location}</p>
-      ) : null}
-      {asset.serviceTags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {asset.serviceTags.map((tag) => (
-            <span
-              key={`service-${tag.slug}`}
-              className="rounded-full border border-red/20 bg-red/5 px-2.5 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red"
-            >
-              {tag.title}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {asset.contextTags?.length ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {asset.contextTags.map((tag) => (
-            <span
-              key={`context-${tag.slug}`}
-              className="rounded-full border border-gray-200 bg-cream px-2.5 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-charcoal"
-            >
-              {tag.title}
-            </span>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function HeroGallery({ asset }: { asset: ServiceGalleryAsset }) {
-  return (
-    <div className="mt-8 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
-      <div className="relative h-[420px] w-full bg-cream p-2 sm:h-[520px]">
-        <GalleryImage asset={asset} sizes="100vw" />
-      </div>
-      <GalleryMeta asset={asset} />
-    </div>
-  );
-}
-
-function MasonryGallery({ assets }: { assets: ServiceGalleryAsset[] }) {
-  const [first, ...rest] = assets;
-  return (
-    <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div className="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
-        <div className="relative bg-cream p-2" style={{ minHeight: "320px" }}>
-          <GalleryImage asset={first} sizes="(max-width: 768px) 100vw, 50vw" />
-        </div>
-        <GalleryMeta asset={first} />
-      </div>
-      <div className="flex flex-col gap-4">
-        {rest.map((asset) => (
-          <div
-            key={asset.secureUrl}
-            className="overflow-hidden rounded-xl border border-gray-200 shadow-sm"
-          >
-            <div className="relative bg-cream p-2" style={{ minHeight: "148px" }}>
-              <GalleryImage asset={asset} sizes="(max-width: 768px) 100vw, 50vw" />
-            </div>
-            <GalleryMeta asset={asset} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TwoUpGallery({ assets }: { assets: ServiceGalleryAsset[] }) {
-  return (
-    <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {assets.map((asset) => (
-        <div
-          key={asset.secureUrl}
-          className="overflow-hidden rounded-xl border border-gray-200 shadow-sm"
-        >
-          <div className="relative bg-cream p-2" style={{ minHeight: "260px" }}>
-            <GalleryImage asset={asset} sizes="(max-width: 768px) 100vw, 50vw" />
-          </div>
-          <GalleryMeta asset={asset} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function FullGallery({ assets }: { assets: ServiceGalleryAsset[] }) {
-  return (
-    <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {assets.map((asset) => (
-        <div
-          key={asset.secureUrl}
-          className="overflow-hidden rounded-xl border border-gray-200 shadow-sm"
-        >
-          <div className="relative bg-cream p-2" style={{ height: "260px" }}>
-            <GalleryImage
-              asset={asset}
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            />
-          </div>
-          <GalleryMeta asset={asset} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ServiceGallery({ assets }: { assets: ServiceGalleryAsset[] }) {
-  if (assets.length === 1) return <HeroGallery asset={assets[0]} />;
-  if (assets.length === 2) return <TwoUpGallery assets={assets} />;
-  if (assets.length <= 4) return <MasonryGallery assets={assets} />;
-  return <FullGallery assets={assets} />;
-}
-
 export default async function ServiceDetailPage({ params }: Props) {
   const service = findService(params.service);
   if (!service) notFound();
@@ -203,10 +150,11 @@ export default async function ServiceDetailPage({ params }: Props) {
     ctaLabel: service.ctaLabel,
   });
 
-  const [linkedProjects, registryProjects, serviceAssets] = await Promise.all([
+  const [linkedProjects, registryProjects, serviceAssets, galleryFacets] = await Promise.all([
     listPublicProjects({ serviceSlug: service.slug, limit: 3 }),
     Promise.resolve(getProjectsByService(service.slug)),
     getServiceAssets(service.slug).catch(() => []),
+    loadServiceFacets(service.slug),
   ]);
 
   const hasRegistryProjects = linkedProjects.length > 0 || registryProjects.length > 0;
@@ -311,7 +259,13 @@ export default async function ServiceDetailPage({ params }: Props) {
           </div>
         ) : (
           <div>
-            {hasServiceAssets ? <ServiceGallery assets={serviceAssets} /> : null}
+            {hasServiceAssets ? (
+              <FilterableGallery
+                facets={galleryFacets}
+                lockedService={service.slug}
+                defaultView="jobs"
+              />
+            ) : null}
             {!hasServiceAssets && visibleProjectCards.length > 0 ? (
               <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleProjectCards.map((project) =>

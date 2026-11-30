@@ -138,22 +138,28 @@ export default function ProjectRecordCard({
           </p>
         ) : null}
 
+        {/* Sprint 21: compact chip row — one service pill, one location pill (deduped) */}
         <div className="mt-1 flex flex-wrap gap-2">
           {project.serviceLabel ? (
             <span className="rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-charcoal">
               {project.serviceLabel}
             </span>
           ) : null}
-          {project.areaLabel ? (
-            <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
-              {project.areaLabel}
-            </span>
-          ) : null}
-          {project.location ? (
-            <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
-              {project.location}
-            </span>
-          ) : null}
+          {(() => {
+            // Dedupe area + location: if both are set and either equals the other
+            // (case-insensitive), show only one. Fixes "Las Vegas Las Vegas".
+            const area = project.areaLabel?.trim() ?? "";
+            const loc = project.location?.trim() ?? "";
+            const areaLower = area.toLowerCase();
+            const locLower = loc.toLowerCase();
+            const showBoth = area && loc && areaLower !== locLower && !areaLower.includes(locLower) && !locLower.includes(areaLower);
+            const label = showBoth ? `${loc} · ${area}` : loc || area;
+            return label ? (
+              <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
+                {label}
+              </span>
+            ) : null;
+          })()}
           {project.completionYear ? (
             <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
               {project.completionYear}

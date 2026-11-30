@@ -103,12 +103,18 @@ model Asset {
   // ── Sprint 20: Blog ──
   blogFeatured       BlogPost[]   @relation("BlogFeaturedAsset")
   blogPosts          BlogPostAsset[]
+  // ── Sprint 21: Finish tag for gallery filter ──
+  // Free-form string so we can take the AI's best guess + let admin tweak.
+  // Expected values: "stain-grade" | "paint-grade" | "natural-clear" |
+  // "matte" | "satin" | "gloss" | "mixed". Null means unknown.
+  finish             String?
 
   @@index([published, publishedAt(sort: Desc)])
   @@index([primaryServiceSlug, published])
   @@index([areaSlug, published])
   @@index([reviewStatus, published])
   @@index([keywords], type: Gin)
+  @@index([finish, published])
 }
 
 model PaintColor {
