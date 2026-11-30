@@ -16,6 +16,7 @@ import {
   LogOut,
   Map as MapIcon,
   Menu,
+  Newspaper,
   Settings,
   Share2,
   User,
@@ -52,6 +53,12 @@ const NAV_GROUPS = [
     label: "Materials",
     links: [
       { href: "/admin/materials", label: "Materials", icon: Layers },
+    ],
+  },
+  {
+    label: "Content",
+    links: [
+      { href: "/admin/blog", label: "Blog", icon: Newspaper },
     ],
   },
   {
