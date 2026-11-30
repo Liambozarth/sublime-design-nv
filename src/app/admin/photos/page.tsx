@@ -1,5 +1,6 @@
 import PhotosTabs from "@/components/admin/PhotosTabs";
 import EmbeddingsBackfillCard from "@/components/admin/EmbeddingsBackfillCard";
+import FinishBackfillCard from "@/components/admin/FinishBackfillCard";
 import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,9 @@ export default async function AdminPhotosPage() {
 
         <PhotosTabs />
 
-        <div className="mt-8">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <EmbeddingsBackfillCard />
+          <FinishBackfillCard />
         </div>
       </div>
     </main>
