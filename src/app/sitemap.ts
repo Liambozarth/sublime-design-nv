@@ -32,7 +32,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/colors`, lastModified: now },
     { url: `${siteUrl}/materials`, lastModified: now },
     { url: `${siteUrl}/blog`, lastModified: now },
+    { url: `${siteUrl}/categories`, lastModified: now },
   ];
+
+  // Category pages: one per active service
+  const categoryRoutes: MetadataRoute.Sitemap = ACTIVE_SERVICES.map((service) => ({
+    url: `${siteUrl}/categories/${service.slug}`,
+    lastModified: now,
+  }));
 
   // Canonical service routes from the content registry
   const serviceRoutes: MetadataRoute.Sitemap = await Promise.all(
@@ -251,6 +258,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...categoryRoutes,
     ...areaRoutes,
     ...serviceRoutes,
     ...projectRoutes,

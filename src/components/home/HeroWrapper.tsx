@@ -60,10 +60,10 @@ export default async function HeroWrapper() {
               {ctaLabel}
             </Link>
             <Link
-              href="/projects"
+              href="/categories"
               className="font-ui rounded-sm border border-white/70 px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
             >
-              See Projects
+              Browse Categories
             </Link>
           </div>
         </div>
