@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ImageIcon, Link2, Pencil, Plus, Trash2, Video, X } from "lucide-react";
 import { ACTIVE_AREAS } from "@/content/areas";
 import ServiceMetadataFields from "@/components/admin/ServiceMetadataFields";
@@ -9,6 +10,11 @@ import { sanitizeServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
 import PostToGBPButton from "@/components/admin/PostToGBPButton";
 import { generateGBPCaption } from "@/lib/generateSocialCaption";
 import ColorTagModal from "@/components/admin/ColorTagModal";
+import type { PhotoLightboxItem } from "@/components/photo/PhotoLightbox";
+
+const PhotoLightbox = dynamic(() => import("@/components/photo/PhotoLightbox"), {
+  ssr: false,
+});
 
 type AdminAsset = {
   id: string;
@@ -182,6 +188,7 @@ export default function AssetTable({
   const [createProjectForm, setCreateProjectForm] = useState<ProjectFormState | null>(null);
   const [linkProjectId, setLinkProjectId] = useState("");
   const [isProjectSaving, setIsProjectSaving] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const loadAssets = useCallback(async () => {
     setError(null);
@@ -248,6 +255,28 @@ export default function AssetTable({
     if (filter === "orphans") return assets.filter((asset) => !asset.projectId);
     return assets;
   }, [assets, filter]);
+
+  // Build lightbox items from the current filtered view. Clicking a thumbnail
+  // opens the lightbox over the same set the admin is currently seeing, so
+  // swipe-next makes sense inside the current filter.
+  const lightboxItems: PhotoLightboxItem[] = useMemo(
+    () =>
+      filteredAssets.map((asset) => ({
+        id: asset.id,
+        publicId: asset.publicId ?? asset.id,
+        kind: asset.kind,
+        secureUrl: asset.secureUrl ?? asset.imageUrl ?? "",
+        width: null,
+        height: null,
+        alt: asset.title,
+        title: asset.title,
+        description: asset.description,
+        descriptionShort: null,
+        service: asset.primaryServiceLabel ?? asset.primaryServiceSlug ?? null,
+        area: asset.location ?? null,
+      })),
+    [filteredAssets],
+  );
 
   const selectedAssets = useMemo(
     () => filteredAssets.filter((asset) => selectedAssetIds.includes(asset.id)),
@@ -598,6 +627,7 @@ export default function AssetTable({
   const orphansOnly = availableFilters.length === 1 && availableFilters[0] === "orphans";
 
   return (
+    <>
     <section className="rounded-lg border border-gray-warm bg-white p-6 shadow-sm">
       {!orphansOnly && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -752,7 +782,7 @@ export default function AssetTable({
               </tr>
             </thead>
             <tbody>
-              {filteredAssets.map((asset) => (
+              {filteredAssets.map((asset, idx) => (
                 <tr key={asset.id} className="border-b border-gray-warm/60 align-top">
                   <td className="py-2 pr-3">
                     <input
@@ -763,28 +793,35 @@ export default function AssetTable({
                     />
                   </td>
                   <td className="py-2 pr-3">
-                    {asset.kind === "IMAGE" ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={getAdminPhotoPreviewSrc(asset)}
-                        alt={asset.serviceTags[0]?.title || asset.contextTags[0]?.title || "Photo preview"}
-                        className="h-16 w-16 rounded-sm bg-cream object-cover"
-                      />
-                    ) : (
-                      <span className="relative inline-flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm bg-charcoal">
-                        {asset.secureUrl ? (
-                          <video
-                            src={asset.secureUrl}
-                            preload="metadata"
-                            muted
-                            className="h-full w-full object-cover"
-                          />
-                        ) : null}
-                        <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                          <Video className="h-5 w-5 text-white" />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(idx)}
+                      aria-label={`Open ${asset.title || "photo"} full-screen`}
+                      className="group cursor-zoom-in rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-red"
+                    >
+                      {asset.kind === "IMAGE" ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={getAdminPhotoPreviewSrc(asset)}
+                          alt={asset.serviceTags[0]?.title || asset.contextTags[0]?.title || "Photo preview"}
+                          className="h-16 w-16 rounded-sm bg-cream object-cover transition group-hover:brightness-110"
+                        />
+                      ) : (
+                        <span className="relative inline-flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm bg-charcoal">
+                          {asset.secureUrl ? (
+                            <video
+                              src={asset.secureUrl}
+                              preload="metadata"
+                              muted
+                              className="h-full w-full object-cover"
+                            />
+                          ) : null}
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <Video className="h-5 w-5 text-white" />
+                          </span>
                         </span>
-                      </span>
-                    )}
+                      )}
+                    </button>
                   </td>
                   <td className="font-ui py-2 pr-3 text-sm text-charcoal">
                     <div className="inline-flex items-center gap-1">
@@ -1360,5 +1397,13 @@ export default function AssetTable({
         </div>
       ) : null}
     </section>
+    <PhotoLightbox
+      items={lightboxItems}
+      activeIndex={lightboxIndex ?? 0}
+      isOpen={lightboxIndex !== null}
+      onClose={() => setLightboxIndex(null)}
+      onIndexChange={(index) => setLightboxIndex(index)}
+    />
+    </>
   );
 }

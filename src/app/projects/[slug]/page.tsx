@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TrackedLink from "@/components/analytics/TrackedLink";
-import SitePhoto from "@/components/SitePhoto";
 import ProjectCard from "@/components/projects/ProjectCard";
+import ProjectPhotoGrid from "@/components/projects/ProjectPhotoGrid";
 import ProjectRecordCard from "@/components/projects/ProjectRecordCard";
 import BreadcrumbTrail from "@/components/seo/BreadcrumbTrail";
 import LocalBusinessSchema from "@/components/seo/LocalBusinessSchema";
@@ -104,110 +104,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-
-function ProjectImage({ asset, sizes }: { asset: ProjectImageAsset; sizes: string }) {
-  if (asset.resourceType === "video") {
-    const poster = asset.secureUrl
-      .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-      .replace(/\.(mp4|mov|webm)$/, ".jpg");
-    return (
-      <video
-        src={asset.secureUrl}
-        controls
-        preload="metadata"
-        poster={poster}
-        className="h-full w-full object-cover"
-        aria-label={asset.alt}
-      />
-    );
-  }
-  return (
-    <SitePhoto
-      publicId={asset.source === "cloudinary" ? asset.publicId : undefined}
-      imageUrl={asset.imageUrl}
-      alt={asset.alt}
-      sizes={sizes}
-      mode="gallery"
-    />
-  );
-}
-
-function ProjectHeroImage({ asset, sizes }: { asset: ProjectImageAsset; sizes: string }) {
-  return (
-    <SitePhoto
-      publicId={asset.source === "cloudinary" ? asset.publicId : undefined}
-      imageUrl={asset.imageUrl}
-      alt={asset.alt}
-      sizes={sizes}
-      mode="hero"
-    />
-  );
-}
-
-function ProjectGallery({ images }: { images: ProjectImageAsset[] }) {
-  if (!images.length) return null;
-
-  if (images.length === 1) {
-    return (
-      <figure>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm md:aspect-[3/2]">
-          <ProjectImage asset={images[0]} sizes="100vw" />
-        </div>
-        {images[0].caption ? (
-          <figcaption className="mt-3 text-sm leading-6 text-gray-mid">{images[0].caption}</figcaption>
-        ) : null}
-      </figure>
-    );
-  }
-
-  if (images.length <= 3) {
-    const [first, ...rest] = images;
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <figure>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm md:aspect-[5/4]">
-            <ProjectImage asset={first} sizes="(max-width: 768px) 100vw, 50vw" />
-          </div>
-          {first.caption ? (
-            <figcaption className="mt-3 rounded-xl border border-gray-200 bg-cream px-4 py-3 text-sm leading-6 text-charcoal/80">
-              {first.caption}
-            </figcaption>
-          ) : null}
-        </figure>
-        <div className="flex flex-col gap-4">
-          {rest.map((asset, i) => (
-            <figure key={asset.secureUrl + i}>
-              <div
-                className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm"
-              >
-                <ProjectImage asset={asset} sizes="(max-width: 768px) 100vw, 50vw" />
-              </div>
-            </figure>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {images.map((asset, i) => (
-        <figure key={asset.secureUrl + i}>
-          <div
-            className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm"
-          >
-            <ProjectImage asset={asset} sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" />
-          </div>
-          {i === 0 && asset.caption ? (
-            <figcaption className="mt-3 rounded-xl border border-gray-200 bg-cream px-4 py-3 text-sm leading-6 text-charcoal/80">
-              {asset.caption}
-            </figcaption>
-          ) : null}
-        </figure>
-      ))}
-    </div>
-  );
-}
+// (ProjectImage / ProjectHeroImage / ProjectGallery replaced by
+// ProjectPhotoGrid which handles lightbox, zoom, swipe, and video.
+// Sprint 18 Phase 5.)
 
 function MaterialsUsed({ finishes }: { finishes: ProjectFinish[] }) {
   if (!finishes.length) return null;
@@ -443,7 +342,13 @@ export default async function ProjectDetailPage({ params }: Props) {
           {heroImage ? (
             <figure className="mt-8">
               <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm md:aspect-[16/10] lg:aspect-[14/9]">
-                <ProjectHeroImage asset={heroImage} sizes="100vw" />
+                <ProjectPhotoGrid
+                  images={images}
+                  projectTitle={publicTitle}
+                  projectService={linkedProject.serviceLabel ?? null}
+                  projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
+                  renderMode="hero"
+                />
               </div>
               {heroImage.caption ? (
                 <figcaption className="mt-3 max-w-3xl text-sm leading-6 text-gray-mid">
@@ -505,11 +410,17 @@ export default async function ProjectDetailPage({ params }: Props) {
                 <h2 className="mt-2 text-3xl text-charcoal">Project Gallery</h2>
               </div>
               <p className="max-w-xl text-sm text-gray-mid">
-                A look through the finished project photos, from the overall space to the finer details.
+                Tap any photo to open it full-screen — pinch to zoom in, swipe between photos.
               </p>
             </div>
             <div className="mt-6">
-              <ProjectGallery images={images.slice(1)} />
+              <ProjectPhotoGrid
+                images={images}
+                projectTitle={publicTitle}
+                projectService={linkedProject.serviceLabel ?? null}
+                projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
+                renderMode="rest"
+              />
             </div>
           </section>
         ) : null}
@@ -729,7 +640,13 @@ export default async function ProjectDetailPage({ params }: Props) {
         {heroImage ? (
           <figure className="mt-8">
             <div className="relative overflow-hidden rounded-xl border border-gray-200 shadow-sm" style={{ height: "480px" }}>
-              <ProjectImage asset={heroImage} sizes="100vw" />
+              <ProjectPhotoGrid
+                images={images}
+                projectTitle={project.title}
+                projectService={serviceLabel}
+                projectArea={project.location.cityLabel}
+                renderMode="hero"
+              />
             </div>
             {heroImage.caption ? (
               <figcaption className="mt-3 max-w-3xl text-sm leading-6 text-gray-mid">
@@ -993,8 +910,17 @@ export default async function ProjectDetailPage({ params }: Props) {
       {images.length > 1 ? (
         <section className="mx-auto mt-16 max-w-7xl px-4 md:px-8">
           <h2 className="text-3xl text-charcoal">Project Gallery</h2>
+          <p className="mt-1 text-sm text-gray-mid">
+            Tap any photo to open it full-screen — pinch to zoom in, swipe between photos.
+          </p>
           <div className="mt-6">
-            <ProjectGallery images={images.slice(1)} />
+            <ProjectPhotoGrid
+              images={images}
+              projectTitle={project.title}
+              projectService={serviceLabel}
+              projectArea={project.location.cityLabel}
+              renderMode="rest"
+            />
           </div>
         </section>
       ) : null}
