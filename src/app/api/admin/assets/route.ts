@@ -13,6 +13,7 @@ import {
 } from "@/lib/serviceTags";
 import { buildAssetAltText, validateServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
 import { nearestAreaSlug } from "@/lib/geo";
+import { buildSearchText, parseAssetListParams } from "@/lib/assetSearch";
 
 type CreateAssetBody = {
   kind?: AssetKind;
@@ -168,7 +169,6 @@ function serializeAdminAsset(asset: AdminAssetRow) {
 }
 
 export async function GET(request: NextRequest) {
-  void request;
   if (!(await requireAdminApiSession())) {
     return unauthorizedResponse();
   }
@@ -177,29 +177,125 @@ export async function GET(request: NextRequest) {
     return getDbUnavailableResponse();
   }
 
-  const assets = await db.asset.findMany({
-    select: ASSET_SELECT,
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const filter = parseAssetListParams(request.nextUrl.searchParams);
 
-  const serializedAssets = assets.map(serializeAdminAsset);
-  for (const asset of serializedAssets) {
-    console.info("admin_asset_row", {
-      assetId: asset.id,
-      title: asset.title,
-      published: asset.published,
-      hasPublicId: Boolean(asset.publicId),
-      hasImageUrl: Boolean(asset.imageUrl),
-      hasThumbnailUrl: Boolean(asset.thumbnailUrl),
-      hasProjectLinkage: Boolean(asset.projectSlug || asset.projectId),
-      diagnosis: asset.diagnosis,
+  // Build the composed WHERE clause. All filters AND together.
+  const where: Prisma.AssetWhereInput = {};
+  const and: Prisma.AssetWhereInput[] = [];
+
+  if (filter.kind === "IMAGE" || filter.kind === "VIDEO") {
+    and.push({ kind: filter.kind });
+  }
+
+  if (filter.published === "true") {
+    and.push({ published: true });
+  } else if (filter.published === "false") {
+    and.push({ published: false });
+  }
+
+  if (filter.review && filter.review !== "all") {
+    and.push({ reviewStatus: filter.review });
+  }
+
+  if (filter.orphans) {
+    and.push({ projectLinks: { none: {} } });
+  }
+
+  if (filter.area) {
+    and.push({ areaSlug: filter.area });
+  }
+
+  // Service filter: match primaryServiceSlug OR any AssetTag for the service
+  if (filter.service) {
+    and.push({
+      OR: [
+        { primaryServiceSlug: filter.service },
+        { tags: { some: { serviceType: { slug: filter.service, tagType: "SERVICE" } } } },
+      ],
     });
   }
 
+  // Context filter: match AssetTag for context slug
+  if (filter.context) {
+    and.push({
+      tags: { some: { serviceType: { slug: filter.context, tagType: "CONTEXT" } } },
+    });
+  }
+
+  // Material filter: match denormalized materials[] OR assetMaterial.name (case-insensitive)
+  if (filter.material) {
+    and.push({
+      OR: [
+        { materials: { has: filter.material } },
+        { assetMaterial: { name: { contains: filter.material, mode: "insensitive" } } },
+      ],
+    });
+  }
+
+  // Color filter: match any linked paint color by name (case-insensitive)
+  if (filter.color) {
+    and.push({
+      paintColors: { some: { paintColor: { name: { contains: filter.color, mode: "insensitive" } } } },
+    });
+  }
+
+  // Free-text search: use pg_trgm similarity on searchText column.
+  // Fallback: if the column is still NULL for old rows the backfill missed,
+  // ILIKE title also matches. The @@index GIN trgm on searchText makes
+  // ILIKE %q% fast at hundreds-of-rows scale.
+  if (filter.q) {
+    const q = filter.q;
+    and.push({
+      OR: [
+        { searchText: { contains: q.toLowerCase(), mode: "insensitive" } },
+        { title: { contains: q, mode: "insensitive" } },
+        { keywords: { has: q.toLowerCase() } },
+      ],
+    });
+  }
+
+  if (and.length > 0) {
+    where.AND = and;
+  }
+
+  const limit = filter.limit ?? 48;
+
+  // Keyset pagination via id cursor. We order by (publishedAt DESC NULLS LAST, id DESC)
+  // for stable pagination. When a cursor is present, we fetch starting at that id.
+  const orderBy: Prisma.AssetOrderByWithRelationInput[] = [
+    { publishedAt: { sort: "desc", nulls: "last" } },
+    { id: "desc" },
+  ];
+
+  const cursorArgs: Pick<Prisma.AssetFindManyArgs, "cursor" | "skip"> = filter.cursor
+    ? { cursor: { id: filter.cursor }, skip: 1 }
+    : {};
+
+  const [rows, totalMatching] = await Promise.all([
+    db.asset.findMany({
+      select: ASSET_SELECT,
+      where,
+      orderBy,
+      take: limit + 1, // fetch one extra to know if there's a next page
+      ...cursorArgs,
+    }),
+    db.asset.count({ where }),
+  ]);
+
+  const hasMore = rows.length > limit;
+  const items = hasMore ? rows.slice(0, limit) : rows;
+  const nextCursor = hasMore ? items[items.length - 1].id : null;
+
+  const serialized = items.map(serializeAdminAsset);
+
   return NextResponse.json({
-    assets: serializedAssets,
+    ok: true,
+    // Keep `assets` key for backwards-compat with the existing AssetTable fetch.
+    assets: serialized,
+    items: serialized,
+    nextCursor,
+    totalMatching,
+    appliedFilter: filter,
   });
 }
 
@@ -362,6 +458,18 @@ export async function POST(request: NextRequest) {
         ),
       );
 
+      const willPublish = isQuickUpload ? false : Boolean(body.published);
+      const materialsList = Array.isArray(body.materials) ? body.materials : [];
+      const searchText = buildSearchText({
+        title,
+        description,
+        location,
+        primaryServiceSlug,
+        areaSlug,
+        materials: materialsList,
+        keywords: [],
+      });
+
       return tx.asset.create({
         data: {
           kind,
@@ -385,8 +493,10 @@ export async function POST(request: NextRequest) {
           exifTakenAt,
           // Curated uploads are pre-approved; quick (AI) uploads await review.
           reviewStatus: isQuickUpload ? "PENDING" : "APPROVED",
-          published: isQuickUpload ? false : Boolean(body.published),
-          materials: Array.isArray(body.materials) ? body.materials : [],
+          published: willPublish,
+          publishedAt: willPublish ? new Date() : null,
+          searchText,
+          materials: materialsList,
           materialCategoryId: body.materialCategoryId || null,
           assetManufacturerId: body.assetManufacturerId || null,
           assetSupplierId: body.assetSupplierId || null,
