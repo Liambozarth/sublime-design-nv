@@ -7,6 +7,7 @@ import Link from "next/link";
 interface GridAsset {
   id: string;
   url: string;
+  publicId?: string | null;
   kind: "IMAGE" | "VIDEO";
   alt: string | null;
   width: number | null;
@@ -18,6 +19,18 @@ interface GridAsset {
     serviceSlug: string | null;
     areaSlug: string | null;
   } | null;
+}
+
+/**
+ * Build a Cloudinary poster URL from a video's secureUrl. First frame of
+ * the video rendered as a JPG. Prevents black-screen on iOS Safari where
+ * concurrent autoplay videos silently fail — the poster is always shown
+ * even if the <video> never starts playing.
+ */
+function videoPosterUrl(videoUrl: string): string {
+  return videoUrl
+    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
+    .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
 }
 
 const breakpointCols = {
@@ -86,22 +99,55 @@ export default function MasonryGrid() {
             onClick={() => setExpanded((prev) => (prev === asset.id ? null : asset.id))}
           >
             {/* Media */}
-            <div className="relative w-full overflow-hidden">
+            {/* Fixed aspect ratio so the box doesn't collapse on mobile when
+                a video silently fails to autoplay (iOS limits concurrent
+                video playback). Width/height from DB when available, else 4/3. */}
+            <div
+              className="relative w-full overflow-hidden bg-gray-100"
+              style={{
+                aspectRatio:
+                  asset.width && asset.height
+                    ? `${asset.width} / ${asset.height}`
+                    : "4 / 3",
+              }}
+            >
               {isVideo ? (
-                <video
-                  src={asset.url}
-                  className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  muted
-                  playsInline
-                  loop
-                  autoPlay
-                />
+                <>
+                  {/* Poster first — guarantees the tile has something to show
+                      even when autoplay is blocked on mobile. Underneath is
+                      the <video> which plays on desktop where autoplay works. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={videoPosterUrl(asset.url)}
+                    alt={asset.alt ?? asset.project?.title ?? "Sublime Design NV"}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <video
+                    src={asset.url}
+                    poster={videoPosterUrl(asset.url)}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    muted
+                    playsInline
+                    loop
+                    autoPlay
+                    preload="metadata"
+                  />
+                  {/* Play icon so mobile users see this is a video */}
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
+                  </div>
+                </>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={asset.url}
                   alt={asset.alt ?? asset.project?.title ?? "Sublime Design NV"}
-                  className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
               )}
