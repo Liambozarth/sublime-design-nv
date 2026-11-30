@@ -223,7 +223,7 @@ export default async function CategoryServicePage({ params }: Props) {
 
   return (
     <main className="bg-cream px-4 pb-20 pt-24 md:px-8">
-      <section className="mx-auto max-w-5xl">
+      <section className="mx-auto max-w-7xl">
         <BreadcrumbTrail
           crumbs={[
             { label: "Home", href: "/" },

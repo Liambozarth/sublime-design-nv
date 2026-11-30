@@ -88,10 +88,10 @@ export default function CategoryProjectGrid({ tiles }: { tiles: ProjectTile[] })
   return (
     <>
       {/* CSS columns gives the classic Pinterest masonry — tiles keep their
-          natural aspect ratio and the two columns stay independently sized.
-          2 cols on mobile (per Brandon's spec), 3 on wide desktop. */}
+          natural aspect ratio. More columns on wider screens so more jobs
+          are visible at once (Sprint 21.4). */}
       <div
-        className="columns-2 gap-2 sm:gap-3 lg:columns-3"
+        className="columns-2 gap-2 sm:columns-3 sm:gap-3 lg:columns-4 xl:columns-5"
         style={{ columnFill: "balance" }}
       >
         {tiles.map((tile, i) => {
@@ -133,9 +133,15 @@ function TileCard({
   if (!hero) return null;
 
   // Natural aspect ratio from the hero's dimensions — keeps the Pinterest
-  // "pieces fit together" look.
-  const aspectRatio =
-    hero.width && hero.height ? `${hero.width} / ${hero.height}` : "3 / 4";
+  // "pieces fit together" look. But cap very tall portraits at 3:4 so one
+  // monster photo doesn't dominate a column, and very wide panoramas at
+  // 16:10 so we don't get a 3px-tall strip.
+  let aspectRatio = "3 / 4";
+  if (hero.width && hero.height) {
+    const ratio = hero.width / hero.height;
+    const clamped = Math.max(0.6, Math.min(ratio, 1.6)); // 0.6 ≈ 3:5, 1.6 ≈ 8:5
+    aspectRatio = `${clamped} / 1`;
+  }
 
   const content = (
     <>
@@ -191,7 +197,11 @@ function TileCard({
   );
 }
 
-// ── ResilientImg (Cloudinary-transform fallback on load error) ────
+// ── ResilientImg: Cloudinary-transform fallback, then a real
+// placeholder tile when the image can't be served at all. Three states:
+//   1. original src (default)
+//   2. Cloudinary f_auto,q_auto transform URL built from publicId
+//   3. logo + alt-text placeholder (neither image could load)
 function ResilientImg({
   src,
   publicId,
@@ -204,20 +214,44 @@ function ResilientImg({
   className?: string;
 }) {
   const [currentSrc, setCurrentSrc] = useState(src);
-  const [failed, setFailed] = useState(false);
+  const [stage, setStage] = useState<"original" | "transform" | "placeholder">(
+    "original",
+  );
 
   const handleError = useCallback(() => {
-    if (failed) return;
-    const match = src.match(/res\.cloudinary\.com\/([^/]+)\/(image|video)\/upload\//);
-    if (match && publicId) {
-      const cloud = match[1];
-      const transformed = `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto/${publicId}.jpg`;
-      setFailed(true);
-      setCurrentSrc(transformed);
-    } else {
-      setFailed(true);
+    if (stage === "original") {
+      const match = src.match(
+        /res\.cloudinary\.com\/([^/]+)\/(image|video)\/upload\//,
+      );
+      if (match && publicId) {
+        const cloud = match[1];
+        const transformed = `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto/${publicId}.jpg`;
+        setStage("transform");
+        setCurrentSrc(transformed);
+        return;
+      }
+      setStage("placeholder");
+    } else if (stage === "transform") {
+      setStage("placeholder");
     }
-  }, [src, publicId, failed]);
+  }, [src, publicId, stage]);
+
+  if (stage === "placeholder") {
+    return (
+      <div
+        className={`${className ?? ""} flex items-center justify-center bg-gradient-to-br from-cream to-gray-warm`}
+      >
+        <div className="px-3 text-center">
+          <div className="font-ui text-[10px] font-semibold uppercase tracking-wider text-gray-mid">
+            Sublime Design NV
+          </div>
+          <div className="mt-1 line-clamp-2 text-[10px] text-gray-mid">
+            {alt || "Photo unavailable"}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
