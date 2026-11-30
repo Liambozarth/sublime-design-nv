@@ -121,11 +121,11 @@ export default async function GalleryPage() {
         <p className="font-ui text-sm uppercase tracking-widest text-red">Gallery</p>
         <h1 className="mt-3 text-4xl text-charcoal md:text-5xl">Photo Gallery</h1>
         <p className="mt-4 max-w-3xl text-base text-gray-mid">
-          Real custom woodwork from recent projects. Browse by job, or switch to All Photos.
-          Tap any photo to open it full-screen — pinch to zoom, swipe between shots.
+          Real custom woodwork from recent projects. Tap any photo to open it full-screen —
+          pinch to zoom, swipe between shots.
         </p>
 
-        <FilterableGallery facets={facets} defaultView="jobs" />
+        <FilterableGallery facets={facets} defaultView="photos" />
       </section>
     </main>
   );

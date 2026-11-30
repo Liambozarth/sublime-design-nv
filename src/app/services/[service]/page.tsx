@@ -263,7 +263,7 @@ export default async function ServiceDetailPage({ params }: Props) {
               <FilterableGallery
                 facets={galleryFacets}
                 lockedService={service.slug}
-                defaultView="jobs"
+                defaultView="photos"
               />
             ) : null}
             {!hasServiceAssets && visibleProjectCards.length > 0 ? (

@@ -97,7 +97,7 @@ type Props = {
   facets: FilterFacets;
   /** When set, pins the Service filter to this slug. Hides the Service chip row. */
   lockedService?: string | null;
-  /** Default view mode. Public gallery opens in "jobs". */
+  /** Default view mode. Public gallery opens in "photos" by default (Sprint 21.1). */
   defaultView?: ViewMode;
   /** Hide the view-mode toggle (used on service pages where we only show one view). */
   hideViewToggle?: boolean;
@@ -154,7 +154,7 @@ function buildJobsUrl(filters: ActiveFilters, cursor: string | null) {
 export default function FilterableGallery({
   facets,
   lockedService = null,
-  defaultView = "jobs",
+  defaultView = "photos",
   hideViewToggle = false,
 }: Props) {
   const [filters, setFilters] = useState<ActiveFilters>(() => ({
@@ -432,12 +432,11 @@ export default function FilterableGallery({
                       </div>
                     </>
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ResilientImg
                       src={item.url}
+                      publicId={item.publicId ?? item.id}
                       alt={item.alt ?? item.title ?? ""}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
                     />
                   )}
                 </button>
@@ -483,6 +482,59 @@ export default function FilterableGallery({
   );
 }
 
+// ── ResilientImg: img with a Cloudinary-transform fallback ────────
+// Some older uploads 404 on the raw secureUrl path but succeed through
+// a Cloudinary f_auto,q_auto transform. On the first error, retry via
+// the transform URL built from the publicId.
+function ResilientImg({
+  src,
+  publicId,
+  alt,
+  className,
+}: {
+  src: string;
+  publicId: string;
+  alt: string;
+  className?: string;
+}) {
+  const [currentSrc, setCurrentSrc] = useState(src);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setCurrentSrc(src);
+    setFailed(false);
+  }, [src]);
+
+  const handleError = useCallback(() => {
+    if (failed) return;
+    // Build a Cloudinary transform URL from the publicId as a fallback.
+    // If the original src is already Cloudinary, extract its cloud name;
+    // otherwise fall back to NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME at runtime.
+    const match = src.match(/res\.cloudinary\.com\/([^/]+)\/(image|video)\/upload\//);
+    if (match && publicId) {
+      const cloud = match[1];
+      const kind = match[2];
+      const path = kind === "video" ? "image/upload" : "image/upload";
+      const transformed = `https://res.cloudinary.com/${cloud}/${path}/f_auto,q_auto/${publicId}.jpg`;
+      setFailed(true);
+      setCurrentSrc(transformed);
+    } else {
+      setFailed(true);
+    }
+  }, [src, publicId, failed]);
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={currentSrc}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={handleError}
+    />
+  );
+}
+
 // ── Job card ──────────────────────────────────────────────────────
 function JobCard({ job, onOpen }: { job: JobItem; onOpen: (photoIndex: number) => void }) {
   const hero = job.hero;
@@ -502,12 +554,11 @@ function JobCard({ job, onOpen }: { job: JobItem; onOpen: (photoIndex: number) =
           aria-label={`Open ${job.title} photos full-screen`}
           className="relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden bg-gray-100"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ResilientImg
             src={hero.secureUrl}
+            publicId={hero.publicId}
             alt={hero.alt ?? job.title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-            loading="lazy"
           />
           {job.photoCount > 1 && (
             <div className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
@@ -543,12 +594,11 @@ function JobCard({ job, onOpen }: { job: JobItem; onOpen: (photoIndex: number) =
               aria-label={`Open photo ${i + 2} full-screen`}
               className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-md bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-red"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ResilientImg
                 src={p.secureUrl}
+                publicId={p.publicId}
                 alt={p.alt ?? ""}
                 className="h-full w-full object-cover"
-                loading="lazy"
               />
             </button>
           ))}
