@@ -189,6 +189,10 @@ export default function AssetTable({
   const [linkProjectId, setLinkProjectId] = useState("");
   const [isProjectSaving, setIsProjectSaving] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [serviceFilter, setServiceFilter] = useState<string | null>(null);
+  const [areaFilter, setAreaFilter] = useState<string | null>(null);
+  const [kindFilter, setKindFilter] = useState<"all" | "IMAGE" | "VIDEO">("all");
 
   const loadAssets = useCallback(async () => {
     setError(null);
@@ -250,11 +254,80 @@ export default function AssetTable({
   }, [loadAssets]);
 
   const filteredAssets = useMemo(() => {
-    if (filter === "published") return assets.filter((asset) => asset.published);
-    if (filter === "unpublished") return assets.filter((asset) => !asset.published);
-    if (filter === "orphans") return assets.filter((asset) => !asset.projectId);
-    return assets;
-  }, [assets, filter]);
+    // Start from the publish-state filter (existing behavior)
+    let base = assets;
+    if (filter === "published") base = assets.filter((asset) => asset.published);
+    else if (filter === "unpublished") base = assets.filter((asset) => !asset.published);
+    else if (filter === "orphans") base = assets.filter((asset) => !asset.projectId);
+
+    // Kind (image vs video)
+    if (kindFilter !== "all") {
+      base = base.filter((asset) => asset.kind === kindFilter);
+    }
+
+    // Service chip
+    if (serviceFilter) {
+      base = base.filter(
+        (asset) =>
+          asset.primaryServiceSlug === serviceFilter ||
+          asset.serviceTags.some((t) => t.slug === serviceFilter),
+      );
+    }
+
+    // Area chip (matches location label case-insensitively — simple is fine at scale)
+    if (areaFilter) {
+      const needle = areaFilter.toLowerCase();
+      base = base.filter((asset) =>
+        (asset.location ?? "").toLowerCase().includes(needle),
+      );
+    }
+
+    // Free-text search: title / description / location / service label / tag titles
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      base = base.filter((asset) => {
+        const haystack = [
+          asset.title ?? "",
+          asset.description ?? "",
+          asset.location ?? "",
+          asset.primaryServiceLabel ?? "",
+          asset.primaryServiceSlug ?? "",
+          ...asset.serviceTags.map((t) => t.title),
+          ...asset.contextTags.map((t) => t.title),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    return base;
+  }, [assets, filter, kindFilter, serviceFilter, areaFilter, searchQuery]);
+
+  // Build chip option lists from the current asset pool so admins only see
+  // chips that will actually return results.
+  const availableServices = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const asset of assets) {
+      if (asset.primaryServiceSlug && asset.primaryServiceLabel) {
+        seen.set(asset.primaryServiceSlug, asset.primaryServiceLabel);
+      }
+      for (const tag of asset.serviceTags) {
+        if (!seen.has(tag.slug)) seen.set(tag.slug, tag.title);
+      }
+    }
+    return Array.from(seen.entries())
+      .map(([slug, label]) => ({ slug, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [assets]);
+
+  const availableAreas = useMemo(() => {
+    const seen = new Set<string>();
+    for (const asset of assets) {
+      if (asset.location) seen.add(asset.location);
+    }
+    return Array.from(seen).sort();
+  }, [assets]);
 
   // Build lightbox items from the current filtered view. Clicking a thumbnail
   // opens the lightbox over the same set the admin is currently seeing, so
@@ -659,6 +732,105 @@ export default function AssetTable({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── Sprint 18: Search + filter chips ───────────────────────────── */}
+      {!orphansOnly && (
+        <div className="mt-4 space-y-3 rounded-xl border border-gray-200 bg-white p-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by title, description, service, tag, location…"
+              aria-label="Search photos"
+              className="flex-1 rounded-sm border border-gray-200 bg-white px-3 py-2 text-sm text-charcoal outline-none focus:border-red"
+            />
+            <div className="flex gap-1">
+              {(["all", "IMAGE", "VIDEO"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKindFilter(k)}
+                  className={`font-ui rounded-sm border px-3 py-1 text-xs font-medium transition ${
+                    kindFilter === k
+                      ? "border-red bg-red text-white"
+                      : "border-gray-200 text-charcoal hover:border-red hover:text-red"
+                  }`}
+                >
+                  {k === "all" ? "All" : k === "IMAGE" ? "Photos" : "Videos"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {availableServices.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto">
+              <span className="font-ui w-20 flex-shrink-0 text-[10px] uppercase tracking-wider text-gray-mid">
+                Service
+              </span>
+              <div className="flex gap-1.5 pb-1">
+                {availableServices.map((s) => (
+                  <button
+                    key={s.slug}
+                    type="button"
+                    onClick={() =>
+                      setServiceFilter(serviceFilter === s.slug ? null : s.slug)
+                    }
+                    className={`font-ui flex-shrink-0 rounded-full border px-2.5 py-0.5 text-xs transition ${
+                      serviceFilter === s.slug
+                        ? "border-red bg-red text-white"
+                        : "border-gray-200 bg-white text-charcoal hover:border-red hover:text-red"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {availableAreas.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto">
+              <span className="font-ui w-20 flex-shrink-0 text-[10px] uppercase tracking-wider text-gray-mid">
+                Area
+              </span>
+              <div className="flex gap-1.5 pb-1">
+                {availableAreas.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    onClick={() => setAreaFilter(areaFilter === a ? null : a)}
+                    className={`font-ui flex-shrink-0 rounded-full border px-2.5 py-0.5 text-xs transition ${
+                      areaFilter === a
+                        ? "border-red bg-red text-white"
+                        : "border-gray-200 bg-white text-charcoal hover:border-red hover:text-red"
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex items-center justify-between text-xs text-gray-mid">
+            <span>
+              Showing {filteredAssets.length} of {assets.length}
+            </span>
+            {(searchQuery || serviceFilter || areaFilter || kindFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setServiceFilter(null);
+                  setAreaFilter(null);
+                  setKindFilter("all");
+                }}
+                className="font-ui rounded-sm border border-gray-200 px-2.5 py-0.5 font-semibold uppercase tracking-wider text-gray-mid transition hover:border-red hover:text-red"
+              >
+                Clear search + filters
+              </button>
+            )}
+          </div>
         </div>
       )}
 
