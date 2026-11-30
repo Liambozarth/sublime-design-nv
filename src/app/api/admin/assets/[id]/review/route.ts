@@ -13,6 +13,8 @@ import {
 import { buildAssetAltText, validateServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
 import { renameAssetToCurated } from "@/lib/cloudinary.server";
 import { buildSearchText } from "@/lib/assetSearch";
+import { ensureAssetEmbedding } from "@/lib/embeddings";
+import { findService } from "@/content/services";
 
 const INBOX_PREFIX = "Sublime/Inbox/";
 
@@ -245,11 +247,54 @@ export async function POST(request: NextRequest, { params }: Params) {
       });
     });
 
+    // Best-effort: embed the approved asset for semantic search. Fetch the
+    // current source hash first so unchanged text skips the OpenAI call.
+    // Failure here never breaks approve — admin UI stays snappy; the
+    // backfill endpoint picks up any gaps.
+    let embeddingStatus: "updated" | "unchanged" | "failed" | "skipped" = "skipped";
+    let embeddingError: string | null = null;
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        const current = await db.asset.findUnique({
+          where: { id: params.id },
+          select: { embeddingSourceHash: true },
+        });
+        const serviceLabel = primaryServiceSlug
+          ? (findService(primaryServiceSlug)?.shortTitle ?? null)
+          : null;
+        const areaLabel = areaSlug ? (findArea(areaSlug)?.name ?? null) : null;
+        const result = await ensureAssetEmbedding(
+          db,
+          params.id,
+          {
+            title,
+            description,
+            location,
+            primaryServiceSlug,
+            primaryServiceLabel: serviceLabel,
+            areaSlug,
+            areaLabel,
+            materials,
+            keywords,
+            tags: serviceSlugs,
+          },
+          current?.embeddingSourceHash ?? null,
+        );
+        embeddingStatus = result.embedded ? "updated" : "unchanged";
+      } catch (err) {
+        embeddingStatus = "failed";
+        embeddingError = err instanceof Error ? err.message : String(err);
+        console.error("[assets/review] embedding failed:", embeddingError);
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       action: "approve",
       asset,
       linkedColors: paintColorIds.length,
+      embeddingStatus,
+      ...(embeddingError ? { embeddingError } : {}),
       ...(renamed ? { renamed: true } : {}),
       ...(renameWarning ? { renameWarning } : {}),
     });
