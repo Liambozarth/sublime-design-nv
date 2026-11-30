@@ -128,6 +128,12 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
             COLORS
           </Link>
           <Link
+            href="/blog"
+            className="font-ui text-sm font-semibold tracking-wide text-charcoal transition-colors hover:text-red"
+          >
+            BLOG
+          </Link>
+          <Link
             href="/about"
             className="font-ui text-sm font-semibold tracking-wide text-charcoal transition-colors hover:text-red"
           >
@@ -218,6 +224,13 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
               onClick={closeMenus}
             >
               COLORS
+            </Link>
+            <Link
+              href="/blog"
+              className="font-ui text-sm font-semibold tracking-wide text-charcoal"
+              onClick={closeMenus}
+            >
+              BLOG
             </Link>
             <Link
               href="/about"

@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/terms`, lastModified: now },
     { url: `${siteUrl}/colors`, lastModified: now },
     { url: `${siteUrl}/materials`, lastModified: now },
+    { url: `${siteUrl}/blog`, lastModified: now },
   ];
 
   // Canonical service routes from the content registry
@@ -227,6 +228,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch { /* db unavailable at build time — skip */ }
 
+  // Type E: Blog post detail pages — published only
+  let blogPostRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const blogPosts = await db.blogPost.findMany({
+      where: { status: "PUBLISHED", publishedAt: { lte: now } },
+      select: {
+        slug: true,
+        publishedAt: true,
+        updatedAt: true,
+        featuredAsset: { select: { secureUrl: true } },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: 1000,
+    });
+    blogPostRoutes = blogPosts.map((p) => ({
+      url: `${siteUrl}/blog/${p.slug}`,
+      lastModified: p.updatedAt ?? p.publishedAt ?? now,
+      ...(p.featuredAsset?.secureUrl ? { images: [p.featuredAsset.secureUrl] } : {}),
+    }));
+  } catch { /* db unavailable at build time — skip */ }
+
   return [
     ...staticRoutes,
     ...areaRoutes,
@@ -241,5 +263,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...materialServiceRoutes,
     ...colorRoutes,
     ...materialDetailRoutes,
+    ...blogPostRoutes,
   ];
 }
