@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { SITE } from "@/lib/constants";
 import { ACTIVE_SERVICES } from "@/content/services";
 
@@ -136,6 +136,13 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
         </nav>
 
         <div className="hidden items-center gap-4 lg:flex">
+          <Link
+            href="/search"
+            aria-label="Search projects"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-charcoal transition hover:border-red hover:text-red"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
           {isAdmin ? (
             <Link
               href="/dashboard/leads"
@@ -218,6 +225,14 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
               onClick={closeMenus}
             >
               ABOUT
+            </Link>
+            <Link
+              href="/search"
+              className="font-ui flex items-center gap-2 text-sm font-semibold tracking-wide text-charcoal"
+              onClick={closeMenus}
+            >
+              <Search className="h-4 w-4" />
+              SEARCH
             </Link>
 
             <div className="mt-2 flex flex-col gap-3 border-t border-gray-warm pt-4">

@@ -1,4 +1,5 @@
 import PhotosTabs from "@/components/admin/PhotosTabs";
+import EmbeddingsBackfillCard from "@/components/admin/EmbeddingsBackfillCard";
 import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,10 @@ export default async function AdminPhotosPage() {
         </p>
 
         <PhotosTabs />
+
+        <div className="mt-8">
+          <EmbeddingsBackfillCard />
+        </div>
       </div>
     </main>
   );
