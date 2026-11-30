@@ -14,6 +14,7 @@ import {
 import { buildAssetAltText, validateServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
 import { nearestAreaSlug } from "@/lib/geo";
 import { buildSearchText, parseAssetListParams } from "@/lib/assetSearch";
+import { createEmbedding, semanticSearch } from "@/lib/embeddings";
 
 type CreateAssetBody = {
   kind?: AssetKind;
@@ -239,19 +240,46 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  // Free-text search: use pg_trgm similarity on searchText column.
-  // Fallback: if the column is still NULL for old rows the backfill missed,
-  // ILIKE title also matches. The @@index GIN trgm on searchText makes
-  // ILIKE %q% fast at hundreds-of-rows scale.
+  // Free-text search. Preferred path: semantic (OpenAI embedding + pgvector
+  // HNSW). If OPENAI_API_KEY is missing OR the embedding call fails OR no
+  // embedded assets match, fall back to pg_trgm `searchText` contains +
+  // keyword contains + title ILIKE.
+  let searchMode: "semantic" | "fallback" | "none" = "none";
+  let semanticOrderIds: string[] = [];
   if (filter.q) {
     const q = filter.q;
-    and.push({
-      OR: [
-        { searchText: { contains: q.toLowerCase(), mode: "insensitive" } },
-        { title: { contains: q, mode: "insensitive" } },
-        { keywords: { has: q.toLowerCase() } },
-      ],
-    });
+    let semanticHits: string[] = [];
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        const vec = await createEmbedding(q);
+        const hits = await semanticSearch(db, vec, {
+          limit: (filter.limit ?? 48) + 10,
+          publishedOnly: false,
+          maxDistance: 0.85,
+        });
+        semanticHits = hits.map((h) => h.id);
+      } catch (error) {
+        console.error(
+          "[admin/assets] semantic search failed, falling back:",
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+
+    if (semanticHits.length > 0) {
+      searchMode = "semantic";
+      semanticOrderIds = semanticHits;
+      and.push({ id: { in: semanticHits } });
+    } else {
+      searchMode = "fallback";
+      and.push({
+        OR: [
+          { searchText: { contains: q.toLowerCase(), mode: "insensitive" } },
+          { title: { contains: q, mode: "insensitive" } },
+          { keywords: { has: q.toLowerCase() } },
+        ],
+      });
+    }
   }
 
   if (and.length > 0) {
@@ -282,8 +310,21 @@ export async function GET(request: NextRequest) {
     db.asset.count({ where }),
   ]);
 
-  const hasMore = rows.length > limit;
-  const items = hasMore ? rows.slice(0, limit) : rows;
+  let hasMore = rows.length > limit;
+  let items = hasMore ? rows.slice(0, limit) : rows;
+
+  // If semantic search ran, replace the publishedAt ordering with the
+  // semantic ranking (ids ordered by distance ascending). The DB ORDER BY
+  // doesn't know about similarity; we reorder in-memory from `semanticOrderIds`.
+  if (searchMode === "semantic" && semanticOrderIds.length > 0) {
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const ordered = semanticOrderIds
+      .map((id) => byId.get(id))
+      .filter(Boolean) as typeof rows;
+    hasMore = ordered.length > limit;
+    items = hasMore ? ordered.slice(0, limit) : ordered;
+  }
+
   const nextCursor = hasMore ? items[items.length - 1].id : null;
 
   const serialized = items.map(serializeAdminAsset);
@@ -296,6 +337,7 @@ export async function GET(request: NextRequest) {
     nextCursor,
     totalMatching,
     appliedFilter: filter,
+    searchMode,
   });
 }
 
