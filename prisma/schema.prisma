@@ -92,6 +92,14 @@ model Asset {
   keywords           String[]          @default([])  // AI-suggested + admin-editable search keywords
   publishedAt        DateTime?                        // When Asset.published flipped true; null if never
   searchText         String?                          // Denormalized text blob for pg_trgm fuzzy search
+  // ── Sprint 19: Semantic search (pgvector) ──
+  // `embedding` is a pgvector column (1536 dims, text-embedding-3-small).
+  // Prisma can't query vector columns directly, so we interact with it via
+  // $queryRaw / $executeRaw. The `Unsupported` type keeps Prisma happy on
+  // generate while preserving round-trip via raw SQL.
+  embedding          Unsupported("vector(1536)")?
+  embeddingUpdatedAt DateTime?                        // When embedding was last written
+  embeddingSourceHash String?                         // SHA-256 of the text that produced the current embedding — skips re-embedding when unchanged
 
   @@index([published, publishedAt(sort: Desc)])
   @@index([primaryServiceSlug, published])
