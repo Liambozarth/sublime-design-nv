@@ -100,6 +100,9 @@ model Asset {
   embedding          Unsupported("vector(1536)")?
   embeddingUpdatedAt DateTime?                        // When embedding was last written
   embeddingSourceHash String?                         // SHA-256 of the text that produced the current embedding — skips re-embedding when unchanged
+  // ── Sprint 20: Blog ──
+  blogFeatured       BlogPost[]   @relation("BlogFeaturedAsset")
+  blogPosts          BlogPostAsset[]
 
   @@index([published, publishedAt(sort: Desc)])
   @@index([primaryServiceSlug, published])
@@ -206,6 +209,64 @@ model ScheduledPost {
   visibility     String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+}
+
+// ── Sprint 20: AI-generated blog posts ───────────────────────────────────────
+enum BlogPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model BlogPost {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  title            String
+  excerpt          String?       // 1-2 sentence summary for cards/meta description
+  // Full article content as Markdown. Renderer in /blog/[slug] supports a
+  // tight subset (headings, paragraphs, lists, bold/italic, links,
+  // ![caption](assetPublicId) for embedding Asset photos inline).
+  bodyMarkdown     String
+  status           BlogPostStatus @default(DRAFT)
+  publishedAt      DateTime?
+  // Classification — primary service + area if this post is anchored to one.
+  serviceSlug      String?
+  areaSlug         String?
+  // Hero image — the single tile shown on the /blog index card and OG card.
+  featuredAssetId  String?
+  featuredAsset    Asset?         @relation("BlogFeaturedAsset", fields: [featuredAssetId], references: [id], onDelete: SetNull)
+  // Full asset set used by the post. Ordered by position for in-page gallery
+  // blocks. Many-to-many so one asset can appear across multiple posts.
+  assets           BlogPostAsset[]
+  // SEO metadata overrides (optional — if null the post falls back to
+  // title + excerpt).
+  seoTitle         String?
+  seoDescription   String?
+  // AI provenance — so admin can see what generated this and tune prompts
+  aiModel          String?       // "gpt-4o" etc.
+  aiPromptKey      String?       // which prompt template generated it
+  aiTokensIn       Int?
+  aiTokensOut      Int?
+  aiGeneratedAt    DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([serviceSlug, status])
+  @@index([areaSlug, status])
+}
+
+model BlogPostAsset {
+  blogPostId String
+  assetId    String
+  position   Int      @default(0)
+  caption    String?
+  blogPost   BlogPost @relation(fields: [blogPostId], references: [id], onDelete: Cascade)
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@id([blogPostId, assetId])
+  @@unique([blogPostId, position])
+  @@index([assetId])
 }
 
 model BusinessSettings {
