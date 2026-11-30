@@ -12,6 +12,7 @@ import {
 } from "@/lib/serviceTags";
 import { buildAssetAltText, validateServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
 import { renameAssetToCurated } from "@/lib/cloudinary.server";
+import { buildSearchText } from "@/lib/assetSearch";
 
 const INBOX_PREFIX = "Sublime/Inbox/";
 
@@ -27,6 +28,8 @@ type ReviewFields = {
   serviceMetadata?: unknown;
   areaSlug?: string | null;
   location?: string | null;
+  keywords?: string[];
+  materials?: string[];
 };
 
 type ReviewBody = {
@@ -58,11 +61,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     return NextResponse.json({ ok: false, error: "Asset not found" }, { status: 404 });
   }
 
-  // ── Reject: flip status, unpublish, touch nothing else ──
+  // ── Reject: flip status, unpublish, clear publishedAt — touch nothing else ──
   if (body.action === "reject") {
     await db.asset.update({
       where: { id: params.id },
-      data: { reviewStatus: "REJECTED", published: false },
+      data: { reviewStatus: "REJECTED", published: false, publishedAt: null },
     });
     return NextResponse.json({ ok: true, action: "reject" });
   }
@@ -130,6 +133,30 @@ export async function POST(request: NextRequest, { params }: Params) {
     fields.alt?.trim() || buildAssetAltText({ title, location, primaryServiceSlug });
   const published = body.publish ?? true;
 
+  // Normalize keywords: lowercase, dedupe, strip empty, cap at 15.
+  const keywordsRaw = Array.isArray(fields.keywords)
+    ? fields.keywords.map((k) => (typeof k === "string" ? k.trim().toLowerCase() : ""))
+    : [];
+  const keywords = Array.from(new Set(keywordsRaw.filter(Boolean))).slice(0, 15);
+
+  // Normalize materials passed in from the edit screen (free text, trimmed, deduped).
+  const materialsRaw = Array.isArray(fields.materials)
+    ? fields.materials.map((m) => (typeof m === "string" ? m.trim() : ""))
+    : [];
+  const materials = Array.from(new Set(materialsRaw.filter(Boolean)));
+
+  // Rebuild searchText from the final approved field values. Mirrors the migration's
+  // backfill formula + adds keywords (which didn't exist pre-Sprint 18).
+  const searchText = buildSearchText({
+    title,
+    description,
+    location,
+    primaryServiceSlug,
+    areaSlug,
+    materials,
+    keywords,
+  });
+
   const paintColorIds = Array.from(
     new Set((body.paintColorIds ?? []).map((id) => id.trim()).filter(Boolean)),
   );
@@ -180,6 +207,19 @@ export async function POST(request: NextRequest, { params }: Params) {
         });
       }
 
+      // Fetch existing publishedAt so we don't clobber the original "first published" timestamp
+      // on re-approvals. Only set it when the row is newly becoming published.
+      const existingRow = await tx.asset.findUnique({
+        where: { id: params.id },
+        select: { published: true, publishedAt: true },
+      });
+      const wasAlreadyPublished = existingRow?.published === true;
+      const publishedAt = published
+        ? wasAlreadyPublished
+          ? existingRow?.publishedAt ?? new Date()
+          : new Date()
+        : null;
+
       return tx.asset.update({
         where: { id: params.id },
         data: {
@@ -192,6 +232,10 @@ export async function POST(request: NextRequest, { params }: Params) {
           areaSlug,
           reviewStatus: "APPROVED",
           published,
+          publishedAt,
+          keywords,
+          materials,
+          searchText,
           ...(renamed ? { publicId: renamed.publicId, secureUrl: renamed.secureUrl } : {}),
           tags: {
             create: tagRecords.map((tag) => ({ serviceTypeId: tag.id })),

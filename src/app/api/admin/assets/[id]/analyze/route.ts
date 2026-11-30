@@ -42,6 +42,7 @@ type RawSuggestions = {
   dominantColors?: unknown;
   qualityFlags?: unknown;
   confidence?: unknown;
+  keywords?: unknown;
 };
 
 // GPT-4o sometimes wraps JSON in ```json ... ``` fences (mirrors generateVision.ts).
@@ -93,8 +94,9 @@ Instructions:
 - Pick the single best primaryServiceSlug from the valid list. Add any additional clearly-present services to secondaryServiceSlugs.
 - Pick the relevant contextSlugs (rooms/features) from the valid list.
 - Fill serviceMetadata only with keys/values valid for the chosen primaryServiceSlug.
-- Write a concise title, descriptive alt text, a short social description, and a longer SEO description (mention Las Vegas or the neighborhood when natural).
+- Write a concise title (5-8 words), descriptive alt text (under 125 characters, describes the visual for screen readers and image search), a short social description (1 sentence), and a longer SEO description (2-3 sentences, mention Las Vegas or the neighborhood when natural, weave in the service and visible materials).
 - List visible materials and dominant colors. For each color, give a hex value and which surface it is on (cabinet, wall, counter, floor, or other).
+- Fill keywords with 5-10 lowercased search terms a Las Vegas homeowner would actually type to find this kind of work. Mix specific ("rift sawn white oak"), stylistic ("modern farmhouse", "transitional"), locational ("summerlin kitchen"), and intent ("custom built-ins near me"). No hashtags, no quotes, no duplicates.
 - Use qualityFlags for reviewer hints when applicable: "progress-shot", "protective-plastic-visible", "outside-service-taxonomy", "blurry", "poor-lighting".
 - confidence is your overall confidence from 0.0 to 1.0.
 
@@ -110,6 +112,7 @@ Respond with STRICT JSON ONLY, no markdown, matching exactly:
   "descriptionSeo": "...",
   "materialsVisible": ["rift white oak veneer", "quartzite"],
   "dominantColors": [{ "hex": "#AAA294", "surface": "cabinet" }],
+  "keywords": ["white oak kitchen", "waterfall island", "modern farmhouse", "custom cabinets las vegas", "rift sawn"],
   "qualityFlags": [],
   "confidence": 0.0
 }`;
@@ -256,6 +259,10 @@ export async function POST(_req: NextRequest, { params }: Params) {
     }));
   }
 
+  // Normalize keywords: lowercase, dedupe, strip empty, cap at 15 to protect the index.
+  const keywordsRaw = asStringArray(parsed.keywords).map((k) => k.toLowerCase());
+  const keywords = Array.from(new Set(keywordsRaw)).slice(0, 15);
+
   const suggestions = {
     primaryServiceSlug,
     secondaryServiceSlugs,
@@ -267,6 +274,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
     descriptionSeo: asString(parsed.descriptionSeo),
     materialsVisible: asStringArray(parsed.materialsVisible),
     dominantColors: enrichedColors,
+    keywords,
     qualityFlags,
     confidence: confidenceNum,
     analyzedAt: new Date().toISOString(),
