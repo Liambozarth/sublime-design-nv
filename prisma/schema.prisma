@@ -88,6 +88,16 @@ model Asset {
   assetMaterialId    String?
   assetMaterial      Material?         @relation("AssetMaterial", fields: [assetMaterialId], references: [id])
   materialSheen      String?
+  // ── Sprint 18: Search + filtering ──
+  keywords           String[]          @default([])  // AI-suggested + admin-editable search keywords
+  publishedAt        DateTime?                        // When Asset.published flipped true; null if never
+  searchText         String?                          // Denormalized text blob for pg_trgm fuzzy search
+
+  @@index([published, publishedAt(sort: Desc)])
+  @@index([primaryServiceSlug, published])
+  @@index([areaSlug, published])
+  @@index([reviewStatus, published])
+  @@index([keywords], type: Gin)
 }
 
 model PaintColor {
