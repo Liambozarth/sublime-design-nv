@@ -273,6 +273,17 @@ export const AREA_LIST: AreaDef[] = [
 
 export const ACTIVE_AREAS = AREA_LIST.filter((area) => (area.status ?? "active") === "active");
 
+/**
+ * Admin dropdown choices — collapsed to just the two main metro buckets
+ * per Brandon's 2026-11-30 call. Public pages still resolve any legacy
+ * areaSlug from AREA_LIST / ACTIVE_AREAS for SEO continuity; this is
+ * ONLY what admins see in the Area picker.
+ */
+export const ADMIN_AREA_CHOICES = [
+  { slug: "las-vegas", name: "Las Vegas" },
+  { slug: "henderson", name: "Henderson" },
+] as const;
+
 /** Ordered display names for upload/project location pickers — includes "Other" at the end. */
 export const AREA_NAMES = [
   ...ACTIVE_AREAS.map((area) => area.name),

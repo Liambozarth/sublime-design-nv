@@ -22,12 +22,34 @@ export const metadata: Metadata = {
 };
 
 /**
- * Fetch a cover image per service by pulling the newest published image
- * asset tagged with that service's primaryServiceSlug. Done in one query
- * rather than N round-trips.
+ * Fetch a cover image per service. Admin-pinned category-hero assets
+ * (Asset.categoryHeroSlug set) win; otherwise fall back to the newest
+ * published image tagged with that service.
  */
 async function loadServiceCovers(): Promise<Map<string, { url: string; alt: string | null; publicId: string }>> {
   try {
+    // Admin-pinned category heroes first — these override the fallback.
+    const pinned = await db.asset.findMany({
+      where: { published: true, kind: "IMAGE", categoryHeroSlug: { not: null } },
+      select: {
+        categoryHeroSlug: true,
+        secureUrl: true,
+        publicId: true,
+        alt: true,
+      },
+    });
+    const map = new Map<string, { url: string; alt: string | null; publicId: string }>();
+    for (const p of pinned) {
+      if (p.categoryHeroSlug) {
+        map.set(p.categoryHeroSlug, {
+          url: p.secureUrl,
+          alt: p.alt,
+          publicId: p.publicId,
+        });
+      }
+    }
+
+    // Fallback for services with no pinned hero — newest published image.
     const covers = await db.asset.findMany({
       where: { published: true, kind: "IMAGE" },
       orderBy: [
@@ -41,8 +63,6 @@ async function loadServiceCovers(): Promise<Map<string, { url: string; alt: stri
         alt: true,
       },
     });
-
-    const map = new Map<string, { url: string; alt: string | null; publicId: string }>();
     for (const c of covers) {
       if (c.primaryServiceSlug && !map.has(c.primaryServiceSlug)) {
         map.set(c.primaryServiceSlug, {

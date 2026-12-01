@@ -108,6 +108,13 @@ model Asset {
   // Expected values: "stain-grade" | "paint-grade" | "natural-clear" |
   // "matte" | "satin" | "gloss" | "mixed". Null means unknown.
   finish             String?
+  // ── Sprint 21.5: Category hero ──
+  // When set to a service slug, this asset is the big cover image for
+  // the /categories/[slug] page. At most one asset per service should
+  // carry this flag at a time (enforced in the admin "Make category
+  // hero" action, not a DB unique constraint — picking a new one just
+  // clears the old).
+  categoryHeroSlug   String?
 
   @@index([published, publishedAt(sort: Desc)])
   @@index([primaryServiceSlug, published])
@@ -115,6 +122,7 @@ model Asset {
   @@index([reviewStatus, published])
   @@index([keywords], type: Gin)
   @@index([finish, published])
+  @@index([categoryHeroSlug])
 }
 
 model PaintColor {

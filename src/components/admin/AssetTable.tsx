@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ImageIcon, Link2, Pencil, Plus, Trash2, Video, X } from "lucide-react";
-import { ACTIVE_AREAS } from "@/content/areas";
+import { ADMIN_AREA_CHOICES } from "@/content/areas";
 import ServiceMetadataFields from "@/components/admin/ServiceMetadataFields";
 import { CONTEXT_TAGS, SERVICE_TAGS } from "@/lib/serviceTags";
 import { sanitizeServiceAssetMetadata } from "@/lib/serviceAssetMetadata";
@@ -45,6 +45,8 @@ type AdminAsset = {
   serviceTags: Array<{ slug: string; title: string; tagType: "SERVICE" | "CONTEXT" }>;
   contextTags: Array<{ slug: string; title: string; tagType: "SERVICE" | "CONTEXT" }>;
   contextSlugs: string[];
+  // Sprint 21.5
+  categoryHeroSlug?: string | null;
 };
 
 type AdminProject = {
@@ -1125,6 +1127,13 @@ export default function AssetTable({
                           {asset.isHero ? "★ Hero" : settingHeroId === asset.id ? "Setting..." : "☆ Set Hero"}
                         </button>
                       )}
+                      {asset.kind === "IMAGE" && asset.publicId && (
+                        <AssetHeroButtons
+                          assetId={asset.id}
+                          primaryServiceSlug={asset.primaryServiceSlug}
+                          initialCategoryHeroSlug={asset.categoryHeroSlug ?? null}
+                        />
+                      )}
                       {asset.published && (
                         <PostToGBPButton
                           caption={generateGBPCaption({
@@ -1417,7 +1426,7 @@ export default function AssetTable({
                   className="mt-1 w-full rounded-sm border border-gray-warm bg-white px-3 py-2 text-sm text-charcoal outline-none focus:border-navy"
                 >
                   <option value="">Select an area</option>
-                  {ACTIVE_AREAS.map((area) => (
+                  {ADMIN_AREA_CHOICES.map((area) => (
                     <option key={area.slug} value={area.slug}>
                       {area.name}
                     </option>
@@ -1576,6 +1585,76 @@ export default function AssetTable({
       onClose={() => setLightboxIndex(null)}
       onIndexChange={(index) => setLightboxIndex(index)}
     />
+    </>
+  );
+}
+
+// Sprint 21.5: inline Category / Project cover buttons for each asset row.
+// Keeps the big "Set Hero" button (which drives service-page heroes) and
+// adds two more targeted ones.
+function AssetHeroButtons({
+  assetId,
+  primaryServiceSlug,
+  initialCategoryHeroSlug,
+}: {
+  assetId: string;
+  primaryServiceSlug: string | null;
+  initialCategoryHeroSlug: string | null;
+}) {
+  const [busy, setBusy] = useState<null | "project" | "category">(null);
+  const [isCategoryHero, setIsCategoryHero] = useState(
+    Boolean(initialCategoryHeroSlug),
+  );
+
+  async function hit(kind: "project" | "category") {
+    setBusy(kind);
+    try {
+      const res = await fetch(`/api/admin/assets/${assetId}/set-hero`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        window.alert(json.error || `HTTP ${res.status}`);
+      } else if (kind === "category") {
+        setIsCategoryHero(true);
+      }
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void hit("project")}
+        disabled={busy !== null}
+        title="Set as Project cover (the lead image on the project detail page)"
+        className="inline-flex items-center gap-1 rounded-sm border border-gray-warm px-3 py-1.5 font-ui text-xs text-charcoal transition hover:border-red hover:text-red disabled:opacity-60"
+      >
+        {busy === "project" ? "..." : "📌 Project Cover"}
+      </button>
+      <button
+        type="button"
+        onClick={() => void hit("category")}
+        disabled={busy !== null || !primaryServiceSlug}
+        title={
+          primaryServiceSlug
+            ? `Set as the hero on /categories/${primaryServiceSlug}`
+            : "Set a primary service first"
+        }
+        className={`inline-flex items-center gap-1 rounded-sm border px-3 py-1.5 font-ui text-xs transition disabled:opacity-60 ${
+          isCategoryHero
+            ? "border-red bg-red/5 text-red"
+            : "border-gray-warm text-charcoal hover:border-red hover:text-red"
+        }`}
+      >
+        {busy === "category" ? "..." : isCategoryHero ? "⭐ Cat. Hero" : "⭐ Make Cat. Hero"}
+      </button>
     </>
   );
 }

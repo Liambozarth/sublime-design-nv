@@ -6,7 +6,7 @@ import ServiceMetadataFields from "@/components/admin/ServiceMetadataFields";
 import PaintColorPicker, { type PaintColor } from "@/components/admin/PaintColorPicker";
 import { ACTIVE_SERVICES, CANONICAL_SERVICE_SLUGS, isCanonicalServiceSlug } from "@/content/services";
 import { CONTEXTS } from "@/content/contexts";
-import { ACTIVE_AREAS } from "@/content/areas";
+import { ADMIN_AREA_CHOICES } from "@/content/areas";
 import { matchQualityLabel } from "@/lib/colorMatch";
 
 type ColorMatch = {
@@ -57,6 +57,10 @@ type QueueAsset = {
   gpsLng: number | null;
   uploadBatchId: string | null;
   createdAt: string;
+  // Sprint 21.5 — hero flags
+  categoryHeroSlug?: string | null;
+  linkedProjectId?: string | null;
+  linkedProjectIsCover?: boolean;
 };
 
 type FormState = {
@@ -584,7 +588,7 @@ export default function ReviewQueue() {
           <Field label="Area">
             <select value={form.areaSlug} onChange={(e) => update("areaSlug", e.target.value)} className={inputClass}>
               <option value="">No area</option>
-              {ACTIVE_AREAS.map((a) => (
+              {ADMIN_AREA_CHOICES.map((a) => (
                 <option key={a.slug} value={a.slug}>{a.name}</option>
               ))}
             </select>
@@ -598,6 +602,15 @@ export default function ReviewQueue() {
               onChange={(key, value) => update("serviceMetadata", { ...form.serviceMetadata, [key]: value })}
             />
           )}
+
+          {/* Sprint 21.5: hero / cover picker */}
+          <HeroActions
+            assetId={current.id}
+            primaryServiceSlug={form.primaryService || current.primaryServiceSlug}
+            isCategoryHero={Boolean(current.categoryHeroSlug)}
+            isProjectCover={Boolean(current.linkedProjectIsCover)}
+            canProjectCover={Boolean(current.linkedProjectId)}
+          />
 
           <div className="sticky bottom-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
             <label className="flex cursor-pointer items-center gap-2 font-ui text-sm text-charcoal">
@@ -667,5 +680,99 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     >
       {children}
     </button>
+  );
+}
+
+// Sprint 21.5: hero / cover actions — two optimistic toggle buttons.
+// "Project Cover" pins this asset as Project.coverAssetId. Needs the
+// asset to be linked to a project already (shown as disabled otherwise).
+// "Category Hero" pins this asset as the big cover photo on the
+// /categories page for its primary service. Only one per service wins —
+// the API clears others when you set a new one.
+function HeroActions({
+  assetId,
+  primaryServiceSlug,
+  isCategoryHero,
+  isProjectCover,
+  canProjectCover,
+}: {
+  assetId: string;
+  primaryServiceSlug: string | null;
+  isCategoryHero: boolean;
+  isProjectCover: boolean;
+  canProjectCover: boolean;
+}) {
+  const [busy, setBusy] = useState<null | "project" | "category">(null);
+  const [state, setState] = useState({
+    isCategoryHero,
+    isProjectCover,
+  });
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function hit(kind: "project" | "category") {
+    setBusy(kind);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/assets/${assetId}/set-hero`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setMessage(json.error || `HTTP ${res.status}`);
+      } else {
+        if (kind === "project") setState((s) => ({ ...s, isProjectCover: true }));
+        else setState((s) => ({ ...s, isCategoryHero: true }));
+        setMessage(
+          kind === "project"
+            ? "Pinned as the project cover."
+            : `Pinned as the hero for the ${primaryServiceSlug?.replace(/-/g, " ") ?? "category"} page.`,
+        );
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-gray-200 bg-cream p-3">
+      <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wider text-gray-mid">
+        Hero / Cover
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy !== null || !canProjectCover}
+          onClick={() => void hit("project")}
+          title={canProjectCover ? "Make this the project cover photo" : "Link this asset to a project first"}
+          className={`rounded-lg px-3 py-2 font-ui text-xs font-semibold transition ${
+            state.isProjectCover
+              ? "bg-red text-white"
+              : "border border-gray-300 bg-white text-charcoal hover:border-red hover:text-red"
+          } disabled:opacity-50`}
+        >
+          {busy === "project" ? "Saving…" : state.isProjectCover ? "★ Project Cover" : "Make Project Cover"}
+        </button>
+        <button
+          type="button"
+          disabled={busy !== null || !primaryServiceSlug}
+          onClick={() => void hit("category")}
+          title={primaryServiceSlug ? "Make this the hero on /categories" : "Set a primary service first"}
+          className={`rounded-lg px-3 py-2 font-ui text-xs font-semibold transition ${
+            state.isCategoryHero
+              ? "bg-red text-white"
+              : "border border-gray-300 bg-white text-charcoal hover:border-red hover:text-red"
+          } disabled:opacity-50`}
+        >
+          {busy === "category" ? "Saving…" : state.isCategoryHero ? "⭐ Category Hero" : "Make Category Hero"}
+        </button>
+      </div>
+      {message && (
+        <p className="mt-2 font-ui text-xs text-gray-mid">{message}</p>
+      )}
+    </div>
   );
 }

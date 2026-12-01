@@ -70,6 +70,8 @@ const ASSET_SELECT = {
   isHero: true,
   uploadBatchId: true,
   createdAt: true,
+  // Sprint 21.5
+  categoryHeroSlug: true,
   projectLinks: {
     orderBy: {
       position: "asc",

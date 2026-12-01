@@ -32,6 +32,15 @@ const REVIEW_SELECT = {
   gpsLng: true,
   uploadBatchId: true,
   createdAt: true,
+  // Sprint 21.5 — hero / cover state
+  categoryHeroSlug: true,
+  projectLinks: {
+    take: 1,
+    select: {
+      projectId: true,
+      project: { select: { coverAssetId: true } },
+    },
+  },
 } as const;
 
 // GET /api/admin/review-queue
@@ -62,10 +71,18 @@ export async function GET(request: NextRequest) {
     select: REVIEW_SELECT,
   });
 
-  const queue = assets.map((asset) => ({
-    ...asset,
-    thumbnailUrl: asset.secureUrl ? buildThumbnailUrl(asset.secureUrl) : null,
-  }));
+  const queue = assets.map((asset) => {
+    const firstLink = asset.projectLinks[0];
+    return {
+      ...asset,
+      thumbnailUrl: asset.secureUrl ? buildThumbnailUrl(asset.secureUrl) : null,
+      linkedProjectId: firstLink?.projectId ?? null,
+      linkedProjectIsCover:
+        firstLink?.project?.coverAssetId === asset.id ? true : false,
+      // Drop the nested projectLinks blob from the wire payload.
+      projectLinks: undefined,
+    };
+  });
 
   return NextResponse.json({ ok: true, pendingCount, assets: queue });
 }
