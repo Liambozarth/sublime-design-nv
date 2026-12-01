@@ -95,13 +95,17 @@ export default function CategoryProjectGrid({ tiles }: { tiles: ProjectTile[] })
         style={{ columnFill: "balance" }}
       >
         {tiles.map((tile, i) => {
-          const isOrphan = tile.id.startsWith("asset:");
+          // "asset:…" and "location:…" tiles are virtual (no real Project
+          // page to navigate to). Those open the inline lightbox with
+          // every photo in the tile's group. Real Project tiles link out
+          // to /projects/[slug].
+          const isVirtual = tile.id.startsWith("asset:") || tile.id.startsWith("location:");
           return (
             <div key={tile.id} className="mb-2 break-inside-avoid sm:mb-3">
               <TileCard
                 tile={tile}
-                href={isOrphan ? undefined : `/projects/${tile.slug}`}
-                onOpenLightbox={isOrphan ? () => openOrphanLightbox(i) : undefined}
+                href={isVirtual ? undefined : `/projects/${tile.slug}`}
+                onOpenLightbox={isVirtual ? () => openOrphanLightbox(i) : undefined}
               />
             </div>
           );

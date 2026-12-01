@@ -144,12 +144,15 @@ async function loadProjectsForService(serviceSlug: string): Promise<ProjectTile[
 }
 
 /**
- * Fallback when NO Projects exist for this service: synthesize one virtual
- * Project per published photo so the category page still shows the work.
- * When even one real Project exists, we prefer those and hide the orphans
- * entirely — one tile per job, no duplicates.
+ * Group photos that AREN'T linked to a Project into virtual "location
+ * projects" so every job on the category page gets one tile with a lead
+ * photo + the rest available inside, instead of a sea of single-photo
+ * tiles for the same location. Sprint 21.14.
  */
-async function loadOrphanPhotoTiles(serviceSlug: string): Promise<ProjectTile[]> {
+async function loadOrphanPhotoTiles(
+  serviceSlug: string,
+  excludeAssetIds: Set<string>,
+): Promise<ProjectTile[]> {
   try {
     const assets = await db.asset.findMany({
       where: {
@@ -161,7 +164,7 @@ async function loadOrphanPhotoTiles(serviceSlug: string): Promise<ProjectTile[]>
         ],
       },
       orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "desc" }],
-      take: 80,
+      take: 300,
       select: {
         id: true,
         publicId: true,
@@ -177,21 +180,50 @@ async function loadOrphanPhotoTiles(serviceSlug: string): Promise<ProjectTile[]>
       },
     });
 
-    return assets.map((a) => ({
-      id: `asset:${a.id}`,
-      slug: a.id,
-      title: a.title ?? "",
-      location: a.location,
-      areaSlug: a.areaSlug,
-      hero: {
-        url: a.secureUrl,
-        publicId: a.publicId,
-        alt: a.alt,
-        width: a.width,
-        height: a.height,
-      },
-      photos: [
-        {
+    // Filter out anything already shown as a real Project.
+    const loose = assets.filter((a) => !excludeAssetIds.has(a.id));
+
+    // Group by location (fallback areaSlug, fallback "other").
+    // Normalize the key so "Red Rock" and "red rock" bundle together.
+    type OrphanAsset = (typeof loose)[number];
+    const groups = new Map<string, { label: string; areaSlug: string | null; assets: OrphanAsset[] }>();
+    for (const a of loose) {
+      const label =
+        (a.location && a.location.trim()) ||
+        (a.areaSlug && a.areaSlug.replace(/-/g, " ")) ||
+        "Other";
+      const key = label.toLowerCase();
+      const existing = groups.get(key);
+      if (existing) {
+        existing.assets.push(a);
+      } else {
+        groups.set(key, {
+          label: capitalizeWords(label),
+          areaSlug: a.areaSlug,
+          assets: [a],
+        });
+      }
+    }
+
+    // One tile per location group. Hero = first photo, rest in gallery.
+    const tiles: ProjectTile[] = Array.from(groups.entries()).map(([key, g]) => {
+      const first = g.assets[0];
+      return {
+        id: `location:${key}`,
+        // slug used as the URL fragment when the tile links somewhere —
+        // orphan groups open the inline lightbox instead of navigating.
+        slug: key,
+        title: g.label,
+        location: g.label,
+        areaSlug: g.areaSlug,
+        hero: {
+          url: first.secureUrl,
+          publicId: first.publicId,
+          alt: first.alt,
+          width: first.width,
+          height: first.height,
+        },
+        photos: g.assets.map((a) => ({
           id: a.id,
           publicId: a.publicId,
           secureUrl: a.secureUrl,
@@ -201,13 +233,24 @@ async function loadOrphanPhotoTiles(serviceSlug: string): Promise<ProjectTile[]>
           description: a.description,
           width: a.width,
           height: a.height,
-        },
-      ],
-      photoCount: 1,
-    }));
+        })),
+        photoCount: g.assets.length,
+      };
+    });
+
+    // Sort groups by photo count desc so the richest ones lead.
+    tiles.sort((a, b) => b.photoCount - a.photoCount);
+    return tiles;
   } catch {
     return [];
   }
+}
+
+function capitalizeWords(s: string): string {
+  return s
+    .split(/\s+/)
+    .map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w))
+    .join(" ");
 }
 
 export default async function CategoryServicePage({ params }: Props) {
@@ -215,11 +258,15 @@ export default async function CategoryServicePage({ params }: Props) {
   if (!service) notFound();
 
   const projects = await loadProjectsForService(service.slug);
-  // Only fall back to orphan photos when NO real Projects exist. Otherwise
-  // we'd show the same job multiple times (once as a Project, again per
-  // loose photo) — Brandon's "4 jobs = 4 tiles" rule.
-  const allTiles =
-    projects.length > 0 ? projects : await loadOrphanPhotoTiles(service.slug);
+  // Exclude every asset already represented by a real Project so orphan
+  // groups don't double-count.
+  const linkedAssetIds = new Set<string>();
+  for (const p of projects) for (const ph of p.photos) linkedAssetIds.add(ph.id);
+  // Always load location-grouped orphan tiles alongside real Projects so
+  // photos uploaded before Projects existed still get bundled by their
+  // job site. Sprint 21.14.
+  const orphanTiles = await loadOrphanPhotoTiles(service.slug, linkedAssetIds);
+  const allTiles = [...projects, ...orphanTiles];
 
   return (
     <main className="bg-cream px-4 pb-20 pt-24 md:px-8">

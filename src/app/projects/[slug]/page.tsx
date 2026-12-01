@@ -293,19 +293,13 @@ export default async function ProjectDetailPage({ params }: Props) {
                 {linkedProject.serviceLabel}
               </span>
             ) : null}
+            {/* Sprint 21.14: location chips + completion date hidden from
+                the public eyebrow row. Area is still shown only if the
+                project has one explicitly set, since neighborhood (not
+                street address) is helpful for discovery. */}
             {linkedProject.areaLabel ? (
               <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
                 {linkedProject.areaLabel}
-              </span>
-            ) : null}
-            {linkedProject.location ? (
-              <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
-                {linkedProject.location}
-              </span>
-            ) : null}
-            {linkedProject.completionYear ? (
-              <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
-                Completed {linkedProject.completionMonth ? new Date(linkedProject.completionYear, linkedProject.completionMonth - 1).toLocaleString("en-US", { month: "long" }) + " " : ""}{linkedProject.completionYear}
               </span>
             ) : null}
             <span className="rounded-full border border-red/20 bg-red/5 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red">
@@ -359,47 +353,17 @@ export default async function ProjectDetailPage({ params }: Props) {
           ) : null}
         </section>
 
-        <section className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr,0.8fr]">
-            <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-              <p className="font-ui text-xs uppercase tracking-widest text-red">Project Story</p>
-              <p className="mt-4 text-base leading-7 text-charcoal/85">{summaryCopy}</p>
-              <p className="mt-4 text-sm leading-6 text-gray-mid">
-                The gallery below offers a closer look at the finishes, fit, and details that define the completed space.
-              </p>
-            </article>
-            <aside className="rounded-xl border border-gray-200 bg-cream p-6">
-              <p className="font-ui text-xs uppercase tracking-widest text-red">Project Details</p>
-              <dl className="mt-4 space-y-4">
-                {linkedProject.serviceLabel ? (
-                  <div>
-                    <dt className="font-ui text-[10px] uppercase tracking-widest text-gray-mid">Service</dt>
-                    <dd className="mt-1 text-sm text-charcoal">{linkedProject.serviceLabel}</dd>
-                  </div>
-                ) : null}
-                {linkedProject.areaLabel ? (
-                  <div>
-                    <dt className="font-ui text-[10px] uppercase tracking-widest text-gray-mid">Area</dt>
-                    <dd className="mt-1 text-sm text-charcoal">{linkedProject.areaLabel}</dd>
-                  </div>
-                ) : null}
-                {linkedProject.location ? (
-                  <div>
-                    <dt className="font-ui text-[10px] uppercase tracking-widest text-gray-mid">Location</dt>
-                    <dd className="mt-1 text-sm text-charcoal">{linkedProject.location}</dd>
-                  </div>
-                ) : null}
-                {linkedProject.completionYear ? (
-                  <div>
-                    <dt className="font-ui text-[10px] uppercase tracking-widest text-gray-mid">Completion</dt>
-                    <dd className="mt-1 text-sm text-charcoal">
-                      {linkedProject.completionMonth ? new Date(linkedProject.completionYear, linkedProject.completionMonth - 1).toLocaleString("en-US", { month: "long" }) + " " : ""}{linkedProject.completionYear}
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-            </aside>
-          </div>
+        {/* Sprint 21.14 — Project Details sidebar removed per Brandon's
+            request. Location + completion date were leaking info we
+            don't want public; story is now full-width. */}
+        <section className="mx-auto mt-12 max-w-4xl px-4 md:px-8">
+          <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+            <p className="font-ui text-xs uppercase tracking-widest text-red">Project Story</p>
+            <p className="mt-4 text-base leading-7 text-charcoal/85">{summaryCopy}</p>
+            <p className="mt-4 text-sm leading-6 text-gray-mid">
+              The gallery below offers a closer look at the finishes, fit, and details that define the completed space.
+            </p>
+          </article>
         </section>
 
         {images.length > 1 ? (
