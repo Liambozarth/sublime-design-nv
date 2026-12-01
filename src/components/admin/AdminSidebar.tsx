@@ -10,7 +10,6 @@ import {
   FileText,
   Film,
   FolderOpen,
-  Image as ImageIcon,
   LayoutDashboard,
   Layers,
   LogOut,
@@ -43,10 +42,10 @@ const NAV_GROUPS = [
   {
     label: "Portfolio",
     links: [
-      { href: "/admin/photos", label: "Photos", icon: ImageIcon },
+      // Sprint 21.26 — one entry point. Projects lands on the by-category
+      // browser (search + sync button + drill-in to edit each project).
+      { href: "/admin/projects-by-category", label: "Projects", icon: FolderOpen },
       { href: "/admin/review", label: "Review", icon: ClipboardCheck },
-      { href: "/admin/projects", label: "Projects", icon: FolderOpen },
-      { href: "/admin/projects-by-category", label: "By Category", icon: Layers },
       { href: "/admin/media", label: "Media Manager", icon: Film },
     ],
   },

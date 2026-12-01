@@ -151,10 +151,10 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
           </Link>
           {isAdmin ? (
             <Link
-              href="/dashboard/leads"
-              className="font-ui text-xs font-semibold uppercase tracking-[0.16em] text-gray-mid transition-colors hover:text-red"
+              href="/admin"
+              className="font-ui rounded-sm border border-navy bg-navy px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-charcoal"
             >
-              Leads
+              Admin
             </Link>
           ) : null}
           <a
@@ -251,11 +251,11 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
             <div className="mt-2 flex flex-col gap-3 border-t border-gray-warm pt-4">
               {isAdmin ? (
                 <Link
-                  href="/dashboard/leads"
-                  className="font-ui text-sm font-semibold text-gray-mid transition-colors hover:text-red"
+                  href="/admin"
+                  className="font-ui inline-flex w-fit items-center rounded-sm bg-navy px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-charcoal"
                   onClick={closeMenus}
                 >
-                  Leads
+                  Admin
                 </Link>
               ) : null}
               <a
