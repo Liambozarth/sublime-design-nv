@@ -772,6 +772,51 @@ export async function updateProjectRecord(id: string, input: ProjectMutationInpu
       select: PROJECT_SELECT,
     });
 
+    // Sprint 21.24: auto-sync every linked asset's service/area/location
+    // to match the Project so /categories/<service> can find them.
+    // Fixes the "I saved my project but it still doesn't appear on
+    // /categories" class of bugs without Brandon ever having to think
+    // about it.
+    const svcSlug = input.serviceSlug?.trim() || null;
+    const areaSlug = input.areaSlug?.trim() || null;
+    const location = input.location?.trim() || null;
+    if (normalizedAssetIds.length > 0) {
+      await tx.asset.updateMany({
+        where: { id: { in: normalizedAssetIds } },
+        data: {
+          ...(svcSlug ? { primaryServiceSlug: svcSlug } : {}),
+          ...(areaSlug ? { areaSlug } : {}),
+          ...(location ? { location } : {}),
+        },
+      });
+
+      if (svcSlug) {
+        try {
+          const serviceType = await tx.serviceType.upsert({
+            where: { slug_tagType: { slug: svcSlug, tagType: "SERVICE" } },
+            update: {},
+            create: { slug: svcSlug, title: svcSlug, tagType: "SERVICE" },
+            select: { id: true },
+          });
+          for (const assetId of normalizedAssetIds) {
+            await tx.assetTag.upsert({
+              where: {
+                assetId_serviceTypeId: {
+                  assetId,
+                  serviceTypeId: serviceType.id,
+                },
+              },
+              update: {},
+              create: { assetId, serviceTypeId: serviceType.id },
+            });
+          }
+        } catch {
+          // Tag sync is defense in depth — primaryServiceSlug is the
+          // primary signal; the tag branch is a safety net.
+        }
+      }
+    }
+
     return mapProject(project);
   });
 }
