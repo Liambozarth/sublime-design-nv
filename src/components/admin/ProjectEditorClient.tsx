@@ -13,6 +13,8 @@ import {
   Search,
   Check,
   Trash2,
+  Sparkles,
+  Lock,
 } from "lucide-react";
 import { ACTIVE_SERVICES } from "@/content/services";
 import { ADMIN_AREA_CHOICES } from "@/content/areas";
@@ -101,6 +103,8 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
 
   // Load the project
   const loadProject = useCallback(async () => {
@@ -170,6 +174,41 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
     // Default cover to first asset if none was set
     setCoverAssetId((prev) => prev ?? items[0]?.id ?? null);
     setShowPicker(false);
+  }
+
+  async function suggestTitle() {
+    setSuggesting(true);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/projects/${projectId}/suggest-title`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            serviceSlug: serviceSlug || null,
+            areaSlug: areaSlug || null,
+            location: location.trim() || null,
+          }),
+        },
+      );
+      const data = (await res.json()) as {
+        ok: boolean;
+        title?: string;
+        alternates?: string[];
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.title) {
+        setMessage(data.error || `HTTP ${res.status}`);
+      } else {
+        setTitle(data.title);
+        setTitleSuggestions(data.alternates ?? []);
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Suggest failed");
+    } finally {
+      setSuggesting(false);
+    }
   }
 
   async function save() {
@@ -243,14 +282,38 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
   return (
     <>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <Link
             href="/admin/projects-by-category"
             className="text-sm text-gray-mid hover:text-red"
           >
             ← Back to projects
           </Link>
-          <h1 className="mt-1 text-3xl text-charcoal md:text-4xl">Edit Project</h1>
+          {/* Sprint 21.10 — private label banner at the top */}
+          {(internalTitle || internalClient || internalAddress) && (
+            <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg bg-navy/10 px-3 py-1.5 text-navy">
+              <span className="inline-flex items-center gap-1 rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                <Lock className="h-2.5 w-2.5" />
+                Admin
+              </span>
+              {internalTitle && (
+                <span className="font-semibold text-charcoal">{internalTitle}</span>
+              )}
+              {internalClient && (
+                <span className="text-sm">
+                  <span className="text-gray-mid">·</span> {internalClient}
+                </span>
+              )}
+              {internalAddress && (
+                <span className="text-sm">
+                  <span className="text-gray-mid">·</span> {internalAddress}
+                </span>
+              )}
+            </div>
+          )}
+          <h1 className="mt-2 truncate text-3xl text-charcoal md:text-4xl">
+            {title.trim() || "Untitled Project"}
+          </h1>
           <p className="mt-1 text-sm text-gray-mid">
             /projects/{project.slug} · {assets.length} photo{assets.length === 1 ? "" : "s"}
             {!published && (
@@ -445,16 +508,55 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
               These show on the live site.
             </p>
 
-            <label className="mt-4 block">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
-                Title
-              </span>
+            <div className="mt-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                  Title (shown on site)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void suggestTitle()}
+                  disabled={suggesting}
+                  className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-[11px] font-semibold text-red border border-red/30 hover:bg-red/5 disabled:opacity-60"
+                  title="Ask AI to draft a title from category + area + location + materials"
+                >
+                  {suggesting ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Thinking...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3 w-3" />
+                      AI suggest
+                    </>
+                  )}
+                </button>
+              </div>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., White Oak Faux Beams in Red Rock"
                 className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
               />
-            </label>
+              {titleSuggestions.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-mid">
+                    Or try one of these:
+                  </div>
+                  {titleSuggestions.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setTitle(s)}
+                      className="block w-full rounded border border-gray-200 bg-cream px-2 py-1.5 text-left text-xs text-charcoal hover:border-red hover:text-red"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <label className="mt-3 block">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
