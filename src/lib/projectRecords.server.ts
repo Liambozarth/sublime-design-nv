@@ -333,6 +333,10 @@ type ProjectMutationInput = {
   featuredReason?: string | null;
   coverAssetId?: string | null;
   assetIds?: string[];
+  // Sprint 21.9 — admin-only labels
+  internalTitle?: string | null;
+  internalClient?: string | null;
+  internalAddress?: string | null;
 };
 
 function normalizeOrderedAssetIds(assetIds: string[]) {
@@ -690,6 +694,10 @@ function normalizeCreateUpdateData(input: ProjectMutationInput) {
       completionMonth: input.completionMonth ?? null,
       internalNotes: input.internalNotes?.trim() || null,
       featuredReason: input.featuredReason?.trim() || null,
+      // Sprint 21.9 — admin-only labels (never public)
+      internalTitle: input.internalTitle?.trim() || null,
+      internalClient: input.internalClient?.trim() || null,
+      internalAddress: input.internalAddress?.trim() || null,
     },
   };
 }

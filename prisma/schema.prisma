@@ -192,6 +192,14 @@ model Project {
   externalSource     String?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
+  // ── Sprint 21.9: Internal / admin-only label ──
+  // A private name only admins see — e.g. "Jones, 2415 Elm St" or
+  // "Robertson kitchen". NEVER included in public API responses.
+  // Searchable in admin screens for fast lookup when uploading more
+  // photos to an existing project.
+  internalTitle      String?
+  internalClient     String?
+  internalAddress    String?
   assets             ProjectAsset[]
   coverAsset         Asset?         @relation("ProjectCoverAsset", fields: [coverAssetId], references: [id], onDelete: SetNull)
   scheduledPosts     ScheduledPost[]

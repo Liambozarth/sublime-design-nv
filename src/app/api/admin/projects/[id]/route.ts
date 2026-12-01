@@ -39,6 +39,10 @@ export async function GET(
       published: true,
       coverAssetId: true,
       updatedAt: true,
+      // Sprint 21.9 — admin-only fields. Safe to return from admin API.
+      internalTitle: true,
+      internalClient: true,
+      internalAddress: true,
       assets: {
         orderBy: { position: "asc" },
         select: {
@@ -98,6 +102,10 @@ type UpdateProjectBody = {
   featuredReason?: string | null;
   coverAssetId?: string | null;
   assetIds?: string[];
+  // Sprint 21.9
+  internalTitle?: string | null;
+  internalClient?: string | null;
+  internalAddress?: string | null;
 };
 
 function validateProjectBody(body: UpdateProjectBody) {
@@ -168,6 +176,10 @@ export async function PATCH(
       featuredReason: body.featuredReason?.trim() || null,
       coverAssetId: body.coverAssetId?.trim() || null,
       assetIds: body.assetIds,
+      // Admin-only labels
+      internalTitle: body.internalTitle?.trim() || null,
+      internalClient: body.internalClient?.trim() || null,
+      internalAddress: body.internalAddress?.trim() || null,
     });
 
     return NextResponse.json({ ok: true, project });

@@ -29,6 +29,10 @@ export default async function AdminProjectsByCategoryPage() {
       status: true,
       coverAssetId: true,
       updatedAt: true,
+      // Admin-only fields — safe here, this page is admin-guarded.
+      internalTitle: true,
+      internalClient: true,
+      internalAddress: true,
       assets: {
         orderBy: { position: "asc" },
         select: {
@@ -82,6 +86,9 @@ export default async function AdminProjectsByCategoryPage() {
       status: p.status,
       coverAssetId: p.coverAssetId,
       updatedAt: p.updatedAt.toISOString(),
+      internalTitle: p.internalTitle,
+      internalClient: p.internalClient,
+      internalAddress: p.internalAddress,
       assets: p.assets.map((a) => ({
         id: a.asset.id,
         publicId: a.asset.publicId,

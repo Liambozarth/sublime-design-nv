@@ -26,6 +26,10 @@ type ProjectItem = {
   coverAssetId: string | null;
   updatedAt: string;
   assets: ProjectAsset[];
+  // Sprint 21.9 — admin-only labels
+  internalTitle?: string | null;
+  internalClient?: string | null;
+  internalAddress?: string | null;
 };
 
 type Group = {
@@ -58,6 +62,10 @@ export default function ProjectsByCategoryClient({ groups }: { groups: Group[] }
             p.slug,
             p.location ?? "",
             p.areaSlug ?? "",
+            // Sprint 21.9 — admin search matches client name, address, internal label
+            p.internalTitle ?? "",
+            p.internalClient ?? "",
+            p.internalAddress ?? "",
           ]
             .join(" ")
             .toLowerCase();
@@ -87,7 +95,7 @@ export default function ProjectsByCategoryClient({ groups }: { groups: Group[] }
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-mid" />
         <input
           type="text"
-          placeholder="Search projects by title, slug, location..."
+          placeholder="Search by project name, client, address, location... (admin-only fields included)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-3 py-2.5 text-sm"
@@ -250,7 +258,23 @@ function ProjectRow({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="font-semibold text-charcoal">{project.title}</h3>
-              <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-gray-mid">
+              {/* Sprint 21.9 — admin-only labels, shown on a locked chip row */}
+              {(project.internalTitle || project.internalClient || project.internalAddress) && (
+                <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-gray-mid">
+                  <span className="inline-flex items-center gap-1 rounded bg-navy/10 px-1.5 py-0.5 font-semibold uppercase tracking-wider text-navy">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v9a2 2 0 002 2h12a2 2 0 002-2v-9a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3H9z"/>
+                    </svg>
+                    Admin
+                  </span>
+                  {project.internalTitle && (
+                    <span className="font-medium text-charcoal">{project.internalTitle}</span>
+                  )}
+                  {project.internalClient && <span>· {project.internalClient}</span>}
+                  {project.internalAddress && <span>· {project.internalAddress}</span>}
+                </div>
+              )}
+              <div className="mt-1 flex flex-wrap gap-2 text-xs text-gray-mid">
                 <span>{project.assets.length} photos</span>
                 {project.location && <span>· {project.location}</span>}
                 {project.areaSlug && <span>· {project.areaSlug.replace(/-/g, " ")}</span>}

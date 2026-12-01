@@ -8,7 +8,7 @@ type Params = { params: { batchId: string } };
 export const maxDuration = 90;
 
 type PublishBody = {
-  /** New Project title — required. */
+  /** New Project title — required. Public. */
   projectTitle: string;
   /** Which asset in the batch is the Project cover (the lead photo). Required. */
   coverAssetId: string;
@@ -17,6 +17,10 @@ type PublishBody = {
   areaSlug?: string | null;
   location?: string | null;
   description?: string | null;
+  /** Sprint 21.9 — admin-only labels. NEVER public. */
+  internalTitle?: string | null;
+  internalClient?: string | null;
+  internalAddress?: string | null;
   /** Also flag the cover as the hero on /categories/<serviceSlug>. Default false. */
   setCategoryHero?: boolean;
   /** Publish all assets in the batch + the Project. Default true. */
@@ -132,6 +136,10 @@ export async function POST(req: NextRequest, { params }: Params) {
         coverAssetId: cover.id,
         status: publish ? "PUBLISHED" : "DRAFT",
         published: publish,
+        // Sprint 21.9 — admin-only labels
+        internalTitle: body.internalTitle?.trim() || null,
+        internalClient: body.internalClient?.trim() || null,
+        internalAddress: body.internalAddress?.trim() || null,
       },
       select: { id: true, slug: true, title: true },
     });

@@ -63,6 +63,9 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
   const [projectTitle, setProjectTitle] = useState("");
   const [serviceSlug, setServiceSlug] = useState<string>("");
   const [areaSlug, setAreaSlug] = useState<string>("");
+  const [internalTitle, setInternalTitle] = useState("");
+  const [internalClient, setInternalClient] = useState("");
+  const [internalAddress, setInternalAddress] = useState("");
   const [setCategoryHero, setSetCategoryHero] = useState(false);
   const [publishLive, setPublishLive] = useState(true);
   const [suggesting, setSuggesting] = useState(false);
@@ -160,6 +163,9 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
             coverAssetId: leadId,
             serviceSlug: serviceSlug || null,
             areaSlug: areaSlug || null,
+            internalTitle: internalTitle.trim() || null,
+            internalClient: internalClient.trim() || null,
+            internalAddress: internalAddress.trim() || null,
             setCategoryHero,
             publish: publishLive,
           }),
@@ -180,7 +186,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       setError(err instanceof Error ? err.message : "Publish failed");
       setPublishing(false);
     }
-  }, [batchId, projectTitle, leadId, serviceSlug, areaSlug, setCategoryHero, publishLive, router]);
+  }, [batchId, projectTitle, leadId, serviceSlug, areaSlug, internalTitle, internalClient, internalAddress, setCategoryHero, publishLive, router]);
 
   if (loading) {
     return (
@@ -384,8 +390,54 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
 
         {/* RIGHT: form */}
         <div className="space-y-4 lg:col-span-2">
+          {/* Sprint 21.9 — Admin-only private label */}
+          <details className="rounded-xl border-2 border-navy/40 bg-navy/5 p-4">
+            <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-charcoal">
+              <span className="inline-flex items-center gap-1 rounded bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                🔒 Admin Only
+              </span>
+              Private Label (client name, address, nickname)
+            </summary>
+            <p className="mt-2 text-xs text-gray-mid">
+              Searchable in admin only. Never shown publicly.
+            </p>
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Nickname
+              </span>
+              <input
+                value={internalTitle}
+                onChange={(e) => setInternalTitle(e.target.value)}
+                placeholder="e.g., Robertson Kitchen"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Client
+              </span>
+              <input
+                value={internalClient}
+                onChange={(e) => setInternalClient(e.target.value)}
+                placeholder="e.g., Tim & Sarah Robertson"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Address
+              </span>
+              <input
+                value={internalAddress}
+                onChange={(e) => setInternalAddress(e.target.value)}
+                placeholder="2415 Pine Shadow Dr, Henderson"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+          </details>
+
           <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h2 className="font-display text-lg text-charcoal">Project Details</h2>
+            <h2 className="font-display text-lg text-charcoal">Public Project Details</h2>
 
             <label className="mt-4 block">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">

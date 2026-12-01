@@ -45,6 +45,10 @@ type Project = {
   coverAssetId: string | null;
   updatedAt: string;
   assets: ProjectAsset[];
+  // Sprint 21.9 — admin-only
+  internalTitle: string | null;
+  internalClient: string | null;
+  internalAddress: string | null;
 };
 
 type LibraryItem = {
@@ -89,6 +93,10 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
   const [published, setPublished] = useState(true);
   const [assets, setAssets] = useState<ProjectAsset[]>([]);
   const [coverAssetId, setCoverAssetId] = useState<string | null>(null);
+  // Sprint 21.9 — admin-only
+  const [internalTitle, setInternalTitle] = useState("");
+  const [internalClient, setInternalClient] = useState("");
+  const [internalAddress, setInternalAddress] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -115,6 +123,9 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
         setPublished(p.published);
         setAssets(p.assets);
         setCoverAssetId(p.coverAssetId);
+        setInternalTitle(p.internalTitle ?? "");
+        setInternalClient(p.internalClient ?? "");
+        setInternalAddress(p.internalAddress ?? "");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Load failed");
@@ -185,6 +196,9 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
           published,
           coverAssetId: coverAssetId || (assets[0]?.id ?? null),
           assetIds: assets.map((a) => a.id),
+          internalTitle: internalTitle.trim() || null,
+          internalClient: internalClient.trim() || null,
+          internalAddress: internalAddress.trim() || null,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
@@ -375,8 +389,61 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
 
         {/* RIGHT: form */}
         <div className="space-y-4 lg:col-span-2">
+          {/* Sprint 21.9 — Admin-only fields. Visibly locked / separate from public. */}
+          <div className="rounded-xl border-2 border-navy/40 bg-navy/5 p-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                🔒 Admin Only
+              </span>
+              <h2 className="font-display text-lg text-charcoal">Private Label</h2>
+            </div>
+            <p className="mt-1 text-xs text-gray-mid">
+              These fields are for your reference — client name, address, nickname. NEVER
+              shown on the public site. Fully searchable from the projects list.
+            </p>
+
+            <label className="mt-4 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Private Name / Nickname
+              </span>
+              <input
+                value={internalTitle}
+                onChange={(e) => setInternalTitle(e.target.value)}
+                placeholder="e.g., Robertson Kitchen"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Client Name
+              </span>
+              <input
+                value={internalClient}
+                onChange={(e) => setInternalClient(e.target.value)}
+                placeholder="e.g., Tim & Sarah Robertson"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                Job Site Address
+              </span>
+              <input
+                value={internalAddress}
+                onChange={(e) => setInternalAddress(e.target.value)}
+                placeholder="e.g., 2415 Pine Shadow Dr, Henderson"
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+
           <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h2 className="font-display text-lg text-charcoal">Project Details</h2>
+            <h2 className="font-display text-lg text-charcoal">Public Project Details</h2>
+            <p className="mt-1 text-xs text-gray-mid">
+              These show on the live site.
+            </p>
 
             <label className="mt-4 block">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
