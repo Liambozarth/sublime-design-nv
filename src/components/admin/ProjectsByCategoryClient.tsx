@@ -13,6 +13,9 @@ type ProjectAsset = {
   title: string | null;
   kind: "IMAGE" | "VIDEO";
   isCategoryHero: boolean;
+  // Sprint 21.25 diagnostic
+  primaryServiceSlug?: string | null;
+  published?: boolean;
 };
 
 type ProjectItem = {
@@ -321,6 +324,49 @@ function ProjectRow({
     }
   }
 
+  async function syncThis() {
+    setBusy("sync");
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/projects/${project.id}/sync-asset-tags`,
+        { method: "POST" },
+      );
+      const json = (await res.json()) as {
+        ok: boolean;
+        updated?: number;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setMessage(json.error || `HTTP ${res.status}`);
+      } else {
+        setMessage(
+          `Synced ${json.updated ?? 0} photo${
+            json.updated === 1 ? "" : "s"
+          } to category "${serviceSlug}". Refresh /categories/${serviceSlug}.`,
+        );
+        onChange();
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Sync failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Sprint 21.25: diagnostic flags — what's wrong with this project?
+  const mismatchedAssets = project.assets.filter(
+    (a) =>
+      serviceSlug &&
+      a.primaryServiceSlug !== undefined &&
+      a.primaryServiceSlug !== serviceSlug,
+  );
+  const unpublishedAssets = project.assets.filter(
+    (a) => a.published === false,
+  );
+  const hasMismatch = mismatchedAssets.length > 0;
+  const hasUnpublished = unpublishedAssets.length > 0;
+
   return (
     <div className="p-4">
       <div className="flex items-start gap-4">
@@ -340,7 +386,36 @@ function ProjectRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-semibold text-charcoal">{project.title}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-charcoal">{project.title}</h3>
+                {/* Sprint 21.25: diagnostic chips — shout when the project
+                    won't show on /categories/<service> and tell admin why. */}
+                {hasMismatch && (
+                  <button
+                    type="button"
+                    onClick={() => void syncThis()}
+                    disabled={busy !== null}
+                    title={`${mismatchedAssets.length} photo${
+                      mismatchedAssets.length === 1 ? " is" : "s are"
+                    } tagged as the wrong service — click to fix.`}
+                    className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-bold text-yellow-900 ring-1 ring-yellow-300 hover:bg-yellow-200 disabled:opacity-60"
+                  >
+                    {busy === "sync"
+                      ? "SYNCING…"
+                      : `⚠ ${mismatchedAssets.length} MISMATCH · FIX`}
+                  </button>
+                )}
+                {hasUnpublished && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-red/10 px-2 py-0.5 text-[10px] font-bold text-red ring-1 ring-red/30"
+                    title={`${unpublishedAssets.length} linked photo${
+                      unpublishedAssets.length === 1 ? " is" : "s are"
+                    } unpublished — Save the project to auto-publish them.`}
+                  >
+                    ⚠ {unpublishedAssets.length} UNPUBLISHED
+                  </span>
+                )}
+              </div>
               {/* Sprint 21.9 — admin-only labels, shown on a locked chip row */}
               {(project.internalTitle || project.internalClient || project.internalAddress) && (
                 <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-gray-mid">

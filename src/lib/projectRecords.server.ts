@@ -774,12 +774,14 @@ export async function updateProjectRecord(id: string, input: ProjectMutationInpu
 
     // Sprint 21.24: auto-sync every linked asset's service/area/location
     // to match the Project so /categories/<service> can find them.
-    // Fixes the "I saved my project but it still doesn't appear on
-    // /categories" class of bugs without Brandon ever having to think
-    // about it.
+    // Sprint 21.25: ALSO auto-publish + auto-approve linked assets when
+    // the Project itself is being published. Without this, a Project
+    // could be PUBLISHED but its photos remained PENDING/unpublished,
+    // and the public category query would silently drop them.
     const svcSlug = input.serviceSlug?.trim() || null;
     const areaSlug = input.areaSlug?.trim() || null;
     const location = input.location?.trim() || null;
+    const publishingProject = Boolean(input.published);
     if (normalizedAssetIds.length > 0) {
       await tx.asset.updateMany({
         where: { id: { in: normalizedAssetIds } },
@@ -787,8 +789,22 @@ export async function updateProjectRecord(id: string, input: ProjectMutationInpu
           ...(svcSlug ? { primaryServiceSlug: svcSlug } : {}),
           ...(areaSlug ? { areaSlug } : {}),
           ...(location ? { location } : {}),
+          ...(publishingProject
+            ? {
+                published: true,
+                reviewStatus: "APPROVED" as const,
+              }
+            : {}),
         },
       });
+      // Stamp publishedAt for any linked asset that just came online for
+      // the first time (don't clobber an earlier timestamp).
+      if (publishingProject) {
+        await tx.asset.updateMany({
+          where: { id: { in: normalizedAssetIds }, publishedAt: null },
+          data: { publishedAt: new Date() },
+        });
+      }
 
       if (svcSlug) {
         try {

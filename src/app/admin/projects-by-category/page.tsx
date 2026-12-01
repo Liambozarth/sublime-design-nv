@@ -45,6 +45,11 @@ export default async function AdminProjectsByCategoryPage() {
               title: true,
               kind: true,
               categoryHeroSlug: true,
+              // Sprint 21.25: diagnostic fields so the admin UI can flag
+              // "project category doesn't match asset category" and
+              // "linked asset is unpublished" out loud.
+              primaryServiceSlug: true,
+              published: true,
             },
           },
         },
@@ -97,6 +102,8 @@ export default async function AdminProjectsByCategoryPage() {
         title: a.asset.title,
         kind: a.asset.kind,
         isCategoryHero: Boolean(a.asset.categoryHeroSlug),
+        primaryServiceSlug: a.asset.primaryServiceSlug,
+        published: a.asset.published,
       })),
     })),
   }));
