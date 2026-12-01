@@ -807,6 +807,21 @@ export default function AssetUploader() {
       });
     }
 
+    // Sprint 21.17: ALWAYS reset the uploader after an upload attempt —
+    // files AND previews (which was missed in 21.6) AND the file input
+    // value. Prevents the "my new batch merged with the previous one"
+    // bug Brandon hit where the old thumbnails stayed visible and got
+    // re-uploaded with the next click. Revoke object URLs so phones
+    // don't leak memory.
+    previewsRef.current.forEach((p) => {
+      try { URL.revokeObjectURL(p.previewUrl); } catch { /* noop */ }
+    });
+    setFiles([]);
+    setPreviews([]);
+    setStatuses([]);
+    setError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+
     if (createdAssetIds.length > 0) {
       setLastCompletedBatch({ uploadBatchId, assetIds: createdAssetIds });
       window.dispatchEvent(
@@ -814,13 +829,6 @@ export default function AssetUploader() {
           detail: { assetIds: createdAssetIds, uploadBatchId },
         }),
       );
-      // Sprint 21.6: reset the uploader so Brandon can immediately drop
-      // a new batch. The previous batch is recorded in lastCompletedBatch
-      // and surfaced below as a success card — no risk of thinking the
-      // files didn't publish.
-      setFiles([]);
-      setStatuses([]);
-      setError(null);
       setTimeout(() => {
         batchSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 400);

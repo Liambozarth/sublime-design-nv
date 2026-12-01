@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ServiceMetadataFields from "@/components/admin/ServiceMetadataFields";
 import PaintColorPicker, { type PaintColor } from "@/components/admin/PaintColorPicker";
 import { ACTIVE_SERVICES, CANONICAL_SERVICE_SLUGS, isCanonicalServiceSlug } from "@/content/services";
@@ -255,7 +255,10 @@ export default function ReviewQueue() {
     return () => window.removeEventListener("keydown", onKey);
   }, [submit, skip]);
 
-  const upcoming = useMemo(() => queue.slice(index + 1, index + 6), [queue, index]);
+  // Sprint 21.17: unused after the Jump-to thumb row was changed to slice
+  // the queue inline (so the current item is highlighted as #1). Kept the
+  // useMemo removed — no dead code.
+  // const upcoming = useMemo(() => queue.slice(index + 1, index + 6), [queue, index]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => (f ? { ...f, [key]: value } : f));
@@ -357,13 +360,37 @@ export default function ReviewQueue() {
             Reviewing #{index + 1} of {queue.length}
           </span>
         </div>
-        {upcoming.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="font-ui text-xs text-gray-400">Next:</span>
-            {upcoming.map((a) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={a.id} src={a.thumbnailUrl ?? a.secureUrl} alt="" className="h-9 w-9 rounded object-cover" />
-            ))}
+        {/* Sprint 21.17: thumbs are clickable buttons that jump to any
+            queue index. Shows a wider window so Brandon can scan + tap.
+            Previous (filler) was img elements with no handler — purely
+            decorative — which looked clickable and wasn't. */}
+        {queue.length > 1 && (
+          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
+            <span className="font-ui flex-shrink-0 text-xs text-gray-400">Jump to:</span>
+            {queue.slice(index, index + 8).map((a, offset) => {
+              const absoluteIndex = index + offset;
+              const isCurrent = offset === 0;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setIndex(absoluteIndex)}
+                  aria-label={`Jump to photo ${absoluteIndex + 1}`}
+                  className={`flex-shrink-0 overflow-hidden rounded transition ${
+                    isCurrent
+                      ? "ring-2 ring-red ring-offset-1"
+                      : "opacity-60 hover:opacity-100"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={a.thumbnailUrl ?? a.secureUrl}
+                    alt=""
+                    className="h-9 w-9 object-cover"
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
