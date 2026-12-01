@@ -289,7 +289,13 @@ export const SERVICE_LIST: ServiceDef[] = [
     ctaLabel: "Get a Mantel Quote",
     sortOrder: 5,
     aliases: [],
-    status: "active",
+    // Sprint 21.20: retired per Brandon — mantels almost always go
+    // hand-in-hand with feature walls, media walls, or floating shelves,
+    // so showing Mantels as its own category duplicates the same work
+    // already visible elsewhere. Floating mantels fall under Media Walls
+    // or Floating Shelves. Service def stays here for any existing
+    // tagged assets; ACTIVE_SERVICES filters it out everywhere public.
+    status: "retired",
   },
   {
     slug: "cabinets",
