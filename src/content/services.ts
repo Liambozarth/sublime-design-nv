@@ -1,4 +1,4 @@
-export type ServiceStatus = "active" | "coming-soon";
+export type ServiceStatus = "active" | "coming-soon" | "retired";
 
 export type FaqItem = {
   question: string;
@@ -493,7 +493,12 @@ export const SERVICE_LIST: ServiceDef[] = [
     ctaLabel: "Get an LED Lighting Quote",
     sortOrder: 9,
     aliases: ["lighting", "led"],
-    status: "active",
+    // Sprint 21.19: retired per Brandon — LED lighting is a feature of
+    // every other category (shelves, cabinets, media walls, beams), not
+    // a standalone category, so showing it again duplicates photos. The
+    // service definition stays here for existing tagged assets, but
+    // ACTIVE_SERVICES filters it out everywhere.
+    status: "retired",
   },
   {
     slug: "trim",
