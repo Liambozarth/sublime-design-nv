@@ -107,6 +107,7 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
   const [suggestingDesc, setSuggestingDesc] = useState(false);
   const [descSuggestions, setDescSuggestions] = useState<string[]>([]);
+  const [syncingTags, setSyncingTags] = useState(false);
 
   // Load the project
   const loadProject = useCallback(async () => {
@@ -246,6 +247,38 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
       setMessage(err instanceof Error ? err.message : "Suggest failed");
     } finally {
       setSuggestingDesc(false);
+    }
+  }
+
+  async function syncAssetTags() {
+    setSyncingTags(true);
+    setMessage(null);
+    try {
+      // Save first so the Project's current service/area/location are
+      // what's on disk when the sync runs.
+      await save();
+      const res = await fetch(
+        `/api/admin/projects/${projectId}/sync-asset-tags`,
+        { method: "POST" },
+      );
+      const data = (await res.json()) as {
+        ok: boolean;
+        updated?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setMessage(data.error || `HTTP ${res.status}`);
+      } else {
+        setMessage(
+          `Synced ${data.updated} photo${
+            data.updated === 1 ? "" : "s"
+          } to the project's category. They should now show on /categories/${serviceSlug || "..."}.`,
+        );
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Sync failed");
+    } finally {
+      setSyncingTags(false);
     }
   }
 
@@ -729,6 +762,30 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
                 <Save className="h-4 w-4" />
                 Save Changes
               </>
+            )}
+          </button>
+
+          {/* Sprint 21.22: Sync-tags button. Fixes projects whose linked
+              assets are still tagged with the wrong service (missing from
+              /categories/<service> even though the project is tagged). */}
+          <button
+            type="button"
+            onClick={() => void syncAssetTags()}
+            disabled={syncingTags || saving || !serviceSlug}
+            title={
+              serviceSlug
+                ? "Rewrite every linked photo's service + area + location to match this project. Fixes 'can't find my project on /categories' bugs."
+                : "Pick a category first."
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-navy/30 bg-navy/5 px-4 py-2.5 text-xs font-semibold text-navy transition hover:bg-navy/10 disabled:opacity-50"
+          >
+            {syncingTags ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Syncing photo tags...
+              </>
+            ) : (
+              <>↻ Sync photo tags to this project</>
             )}
           </button>
 

@@ -155,15 +155,54 @@ export async function POST(req: NextRequest, { params }: Params) {
       });
     }
 
-    // Mark every batch asset APPROVED + optionally publish
+    // Mark every batch asset APPROVED + optionally publish.
+    // Sprint 21.22: ALSO sync the Project's chosen serviceSlug + areaSlug
+    // down to every asset's primaryServiceSlug + areaSlug. Without this,
+    // each asset kept whatever the AI-analyze pass tagged it with (often
+    // a nearby category like "feature-walls" for media walls), and the
+    // public /categories/<serviceSlug> page couldn't find any of them.
+    // Plus sync the location string the admin set on the Project so
+    // orphan-grouping uses the right bucket.
     await tx.asset.updateMany({
       where: { uploadBatchId: params.batchId },
       data: {
         reviewStatus: "APPROVED",
         published: publish,
         ...(publish ? { publishedAt: new Date() } : {}),
+        ...(serviceSlug ? { primaryServiceSlug: serviceSlug } : {}),
+        ...(areaSlug ? { areaSlug } : {}),
+        ...(location ? { location } : {}),
       },
     });
+
+    // Also link the proper service AssetTag so the category query's
+    // tag-based OR matches too (defense in depth).
+    if (serviceSlug) {
+      try {
+        const serviceType = await tx.serviceType.upsert({
+          where: { slug_tagType: { slug: serviceSlug, tagType: "SERVICE" } },
+          update: {},
+          create: { slug: serviceSlug, title: serviceSlug, tagType: "SERVICE" },
+          select: { id: true },
+        });
+        // Attach the service tag to every batch asset, idempotently.
+        for (const asset of orderedAssets) {
+          await tx.assetTag.upsert({
+            where: {
+              assetId_serviceTypeId: {
+                assetId: asset.id,
+                serviceTypeId: serviceType.id,
+              },
+            },
+            update: {},
+            create: { assetId: asset.id, serviceTypeId: serviceType.id },
+          });
+        }
+      } catch {
+        // Tag sync is defense in depth — if it fails we still have
+        // primaryServiceSlug set above, which the category query ORs on.
+      }
+    }
 
     // Category hero (optional)
     if (body.setCategoryHero && serviceSlug) {
