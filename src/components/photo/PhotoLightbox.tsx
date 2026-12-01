@@ -212,6 +212,42 @@ export default function PhotoLightbox({
     return full.length > 160 ? `${full.slice(0, 157).trimEnd()}…` : full;
   }, [activeItem]);
 
+  // Sprint 21.15: Preload neighbor images (±2) so swiping/tapping thumbs
+  // feels instant. We build a Cloudinary-sized URL for each neighbor and
+  // render hidden <img>/<link> elements the browser will fetch eagerly.
+  const preloadUrls = useMemo(() => {
+    if (!isOpen || items.length === 0) return [];
+    const urls: string[] = [];
+    const neighbors = [-2, -1, 1, 2];
+    const targetW = isMobile ? 1200 : 1600;
+    for (const offset of neighbors) {
+      const idx = activeIndex + offset;
+      if (idx < 0 || idx >= items.length) continue;
+      const neighbor = items[idx];
+      if (!neighbor || neighbor.kind !== "IMAGE") continue;
+      if (neighbor.secureUrl.includes("/image/upload/")) {
+        urls.push(
+          neighbor.secureUrl.replace(
+            "/image/upload/",
+            `/image/upload/c_limit,w_${targetW},q_auto,f_auto/`,
+          ),
+        );
+      }
+    }
+    return urls;
+  }, [isOpen, items, activeIndex, isMobile]);
+
+  // Low-res blurred placeholder for the active photo — appears instantly
+  // while the full-res CloudinaryImage loads underneath.
+  const placeholderUrl = useMemo(() => {
+    if (!activeItem || activeItem.kind !== "IMAGE") return null;
+    if (!activeItem.secureUrl.includes("/image/upload/")) return null;
+    return activeItem.secureUrl.replace(
+      "/image/upload/",
+      "/image/upload/c_limit,w_80,q_auto,f_auto,e_blur:300/",
+    );
+  }, [activeItem]);
+
   if (!isOpen || !activeItem) return null;
 
   return (
@@ -257,12 +293,29 @@ export default function PhotoLightbox({
               item={activeItem}
               videoRef={videoRef}
               isMobile={isMobile}
+              placeholderUrl={placeholderUrl}
               onTapToggleControls={() => {
                 setControlsVisible((v) => !v);
                 resetControlsTimer();
               }}
             />
           </motion.div>
+
+          {/* Sprint 21.15: hidden neighbor-image preloaders. These start
+              downloading as soon as they're in the DOM, so swiping to
+              the next / previous photo shows it instantly instead of
+              waiting on a cold fetch. */}
+          {preloadUrls.map((url) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={url}
+              src={url}
+              alt=""
+              className="pointer-events-none absolute h-px w-px opacity-0"
+              aria-hidden="true"
+              decoding="async"
+            />
+          ))}
 
           {/* ── Top chrome ───────────────────────────────────────── */}
           <AnimatePresence>
@@ -478,11 +531,13 @@ function MediaViewer({
   item,
   videoRef,
   isMobile,
+  placeholderUrl,
   onTapToggleControls,
 }: {
   item: PhotoLightboxItem;
   videoRef: MutableRefObject<HTMLVideoElement | null>;
   isMobile: boolean;
+  placeholderUrl: string | null;
   onTapToggleControls: () => void;
 }) {
   if (item.kind === "VIDEO") {
@@ -515,7 +570,11 @@ function MediaViewer({
   }
 
   // IMAGE
-  const targetWidth = isMobile ? 1200 : 2000;
+  // Sprint 21.15: smaller target width on mobile (was 1200 → 900),
+  // and a tiny 80px blurred placeholder renders instantly underneath
+  // the full-res image so the viewer always sees something during the
+  // swap instead of a blank black square.
+  const targetWidth = isMobile ? 900 : 1600;
   return (
     <TransformWrapper
       initialScale={1}
@@ -533,12 +592,32 @@ function MediaViewer({
         wrapperStyle={{ width: "100%", height: "100%" }}
       >
         <div
-          className="flex max-h-[90vh] max-w-[95vw] items-center justify-center"
+          className="relative flex max-h-[90vh] max-w-[95vw] items-center justify-center"
           onClick={(e) => {
             e.stopPropagation();
             onTapToggleControls();
           }}
         >
+          {/* Blurred placeholder — shows instantly, fades out once real
+              image is painted on top. */}
+          {placeholderUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={placeholderUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 m-auto"
+              style={{
+                maxWidth: "95vw",
+                maxHeight: "90vh",
+                width: "auto",
+                height: "auto",
+                objectFit: "contain",
+                filter: "blur(16px)",
+                transform: "scale(1.04)",
+              }}
+            />
+          ) : null}
           <CloudinaryImage
             src={item.publicId}
             alt={item.alt ?? item.title ?? ""}
@@ -553,6 +632,7 @@ function MediaViewer({
               objectFit: "contain",
               userSelect: "none",
               pointerEvents: "auto",
+              position: "relative",
             }}
           />
         </div>
