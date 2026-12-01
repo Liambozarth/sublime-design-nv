@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 import {
   Loader2,
   Save,
@@ -70,9 +71,7 @@ type LibraryItem = {
 
 function posterUrl(a: { secureUrl: string; kind: string }): string {
   if (a.kind !== "VIDEO") return a.secureUrl;
-  return a.secureUrl
-    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-    .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
+  return videoPosterUrl(a.secureUrl);
 }
 
 /**

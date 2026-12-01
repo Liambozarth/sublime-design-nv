@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Loader2, Check, Star, Play } from "lucide-react";
 import { ACTIVE_SERVICES } from "@/content/services";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 import { ADMIN_AREA_CHOICES } from "@/content/areas";
 
 type BatchAsset = {
@@ -39,9 +40,7 @@ type Suggestion = {
  */
 function posterUrl(a: BatchAsset): string {
   if (a.kind !== "VIDEO") return a.secureUrl;
-  return a.secureUrl
-    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-    .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
+  return videoPosterUrl(a.secureUrl);
 }
 
 /**

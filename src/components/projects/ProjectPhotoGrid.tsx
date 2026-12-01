@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SitePhoto from "@/components/SitePhoto";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 import type { ProjectImageAsset } from "@/lib/portfolio.server";
 import type { PhotoLightboxItem } from "@/components/photo/PhotoLightbox";
 
@@ -59,9 +60,7 @@ function ThumbnailImage({
   sizes: string;
 }) {
   if (asset.resourceType === "video") {
-    const poster = asset.secureUrl
-      .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-      .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
+    const poster = videoPosterUrl(asset.secureUrl);
     return (
       <div className="relative h-full w-full">
         {/* Thumbnail image for the tile; the real <video> plays in the lightbox. */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 
 interface Slide {
   id: string;
@@ -30,12 +31,6 @@ const SLIDE_DURATION = 8000;
  *   - Expanded video extension list (m4v, mkv, hevc) in the poster
  *     URL builder so Cloudinary serves a real frame.
  */
-
-function videoPosterUrl(videoUrl: string): string {
-  return videoUrl
-    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-    .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
-}
 
 export default function HeroSlideshow({ slides }: HeroSlideshowProps) {
   const [current, setCurrent] = useState(0);

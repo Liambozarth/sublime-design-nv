@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Grid3x3, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { PhotoLightboxItem } from "@/components/photo/PhotoLightbox";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 
 const PhotoLightbox = dynamic(() => import("@/components/photo/PhotoLightbox"), {
   ssr: false,
@@ -416,9 +417,7 @@ export default function FilterableGallery({
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={item.secureUrl
-                          .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-                          .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg")}
+                        src={videoPosterUrl(item.secureUrl)}
                         alt={item.alt ?? item.title ?? "Project video"}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"

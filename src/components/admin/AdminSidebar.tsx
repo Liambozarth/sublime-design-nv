@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   Camera,
+  ChevronDown,
   ClipboardCheck,
   FileText,
   Film,
@@ -25,59 +26,33 @@ import {
 import { logoutAction } from "@/app/admin/_actions";
 import InstallAppButton from "@/components/admin/InstallAppButton";
 
-const NAV_GROUPS = [
-  {
-    label: null,
-    links: [
-      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-    ],
-  },
-  {
-    label: "Leads",
-    links: [
-      { href: "/dashboard/leads", label: "Client Intakes", icon: Users },
-      { href: "/admin/leads", label: "Quote Leads", icon: FileText },
-    ],
-  },
-  {
-    label: "Portfolio",
-    links: [
-      // Sprint 21.26 — one entry point. Projects lands on the by-category
-      // browser (search + sync button + drill-in to edit each project).
-      { href: "/admin/projects-by-category", label: "Projects", icon: FolderOpen },
-      { href: "/admin/review", label: "Review", icon: ClipboardCheck },
-      { href: "/admin/media", label: "Media Manager", icon: Film },
-    ],
-  },
-  {
-    label: "Materials",
-    links: [
-      { href: "/admin/materials", label: "Materials", icon: Layers },
-    ],
-  },
-  {
-    label: "Content",
-    links: [
-      { href: "/admin/blog", label: "Blog", icon: Newspaper },
-    ],
-  },
-  {
-    label: "Tools",
-    links: [
-      { href: "/admin/map", label: "Photo Map", icon: MapIcon },
-      { href: "/admin/site-health", label: "Site Health", icon: Activity },
-      { href: "/admin/social", label: "Social Queue", icon: Share2 },
-      { href: "/admin/shooting-checklist", label: "Shooting Checklist", icon: Camera },
-    ],
-  },
-  {
-    label: "Account",
-    links: [
-      { href: "/admin/settings", label: "Settings", icon: Settings },
-      { href: "/admin/profile", label: "Profile", icon: User },
-    ],
-  },
+// Sprint 21.27 — three primary links, everything else collapsed under "More".
+const PRIMARY_LINKS = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/admin/leads", label: "Leads", icon: FileText },
+  { href: "/admin/projects-by-category", label: "Projects", icon: FolderOpen },
 ] as const;
+
+type MoreLink = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  badgeKind?: "pendingReview";
+};
+
+const MORE_LINKS: ReadonlyArray<MoreLink> = [
+  { href: "/admin/review", label: "Review", icon: ClipboardCheck, badgeKind: "pendingReview" },
+  { href: "/dashboard/leads", label: "Client Intakes", icon: Users },
+  { href: "/admin/media", label: "Media Manager", icon: Film },
+  { href: "/admin/blog", label: "Blog", icon: Newspaper },
+  { href: "/admin/materials", label: "Materials", icon: Layers },
+  { href: "/admin/map", label: "Photo Map", icon: MapIcon },
+  { href: "/admin/social", label: "Social Queue", icon: Share2 },
+  { href: "/admin/shooting-checklist", label: "Shooting Checklist", icon: Camera },
+  { href: "/admin/site-health", label: "Site Health", icon: Activity },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/profile", label: "Profile", icon: User },
+];
 
 function NavLink({
   href,
@@ -86,6 +61,7 @@ function NavLink({
   active,
   badge,
   onClick,
+  compact,
 }: {
   href: string;
   label: string;
@@ -93,12 +69,15 @@ function NavLink({
   active: boolean;
   badge?: number;
   onClick?: () => void;
+  compact?: boolean;
 }) {
   return (
     <Link
       href={href}
       onClick={onClick}
-      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 font-ui text-sm transition-colors ${
+      className={`flex items-center gap-3 rounded-lg px-3 ${
+        compact ? "py-1.5 text-[13px]" : "py-2.5 text-sm"
+      } font-ui transition-colors ${
         active
           ? "bg-gray-100 text-gray-900"
           : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
@@ -121,6 +100,7 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Pending review count for the sidebar badge; refreshes on approve/reject events.
   useEffect(() => {
@@ -149,6 +129,17 @@ export default function AdminSidebar() {
     return pathname === href || pathname.startsWith(href + "/");
   }
 
+  // Auto-open More if the current page is one of its links
+  const currentIsInMore = MORE_LINKS.some((l) => isActive(l.href));
+  useEffect(() => {
+    if (currentIsInMore) setMoreOpen(true);
+  }, [currentIsInMore]);
+
+  function badgeFor(link: MoreLink): number | undefined {
+    if (link.badgeKind === "pendingReview") return pendingCount;
+    return undefined;
+  }
+
   const sidebarContent = (
     <div className="flex h-full flex-col">
       {/* Logo */}
@@ -168,34 +159,55 @@ export default function AdminSidebar() {
         </Link>
       </div>
 
-      {/* Nav groups */}
+      {/* Primary nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
-        <div className="space-y-5">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label ?? "_root"}>
-              {group.label ? (
-                <p className="mb-1 px-3 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-400">
-                  {group.label}
-                </p>
-              ) : null}
-              <div className="space-y-0.5">
-                {group.links.map((link) => (
-                  <NavLink
-                    key={link.href}
-                    href={link.href}
-                    label={link.label}
-                    icon={link.icon}
-                    active={isActive(link.href, "exact" in link ? link.exact : undefined)}
-                    badge={link.href === "/admin/review" ? pendingCount : undefined}
-                    onClick={() => setMobileOpen(false)}
-                  />
-                ))}
-                {group.label === "Account" && (
-                  <InstallAppButton onNavigate={() => setMobileOpen(false)} />
-                )}
-              </div>
-            </div>
+        <div className="space-y-0.5">
+          {PRIMARY_LINKS.map((link) => (
+            <NavLink
+              key={link.href}
+              href={link.href}
+              label={link.label}
+              icon={link.icon}
+              active={isActive(link.href, "exact" in link ? link.exact : undefined)}
+              onClick={() => setMobileOpen(false)}
+            />
           ))}
+        </div>
+
+        {/* "More" disclosure — everything secondary lives here */}
+        <div className="mt-6 border-t border-gray-100 pt-3">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((prev) => !prev)}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-ui text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400 transition-colors hover:text-gray-700"
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "" : "-rotate-90"}`}
+            />
+            <span>More</span>
+            {!moreOpen && pendingCount > 0 ? (
+              <span className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red px-1 font-ui text-[10px] font-bold text-white">
+                {pendingCount}
+              </span>
+            ) : null}
+          </button>
+          {moreOpen ? (
+            <div className="mt-1 space-y-0.5">
+              {MORE_LINKS.map((link) => (
+                <NavLink
+                  key={link.href}
+                  href={link.href}
+                  label={link.label}
+                  icon={link.icon}
+                  active={isActive(link.href)}
+                  badge={badgeFor(link)}
+                  compact
+                  onClick={() => setMobileOpen(false)}
+                />
+              ))}
+              <InstallAppButton onNavigate={() => setMobileOpen(false)} />
+            </div>
+          ) : null}
         </div>
       </nav>
 

@@ -5,6 +5,7 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import type { MutableRefObject, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CloudinaryImage from "@/components/CloudinaryImage";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 
 export type PhotoLightboxItem = {
   id: string;
@@ -496,12 +497,10 @@ function Filmstrip({
                 "/image/upload/c_fill,g_auto,w_120,h_80,q_auto,f_auto/",
               )
             : it.secureUrl.includes("/video/upload/")
-              ? it.secureUrl
-                  .replace(
-                    "/video/upload/",
-                    "/image/upload/c_fill,g_auto,w_120,h_80,q_auto,f_auto/",
-                  )
-                  .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg")
+              ? videoPosterUrl(
+                  it.secureUrl,
+                  "c_fill,g_auto,w_120,h_80,q_auto,f_auto",
+                )
               : it.secureUrl;
           return (
             <button
@@ -541,11 +540,8 @@ function MediaViewer({
   onTapToggleControls: () => void;
 }) {
   if (item.kind === "VIDEO") {
-    // Poster: swap /video/upload/ → /image/upload/ and strip extension to let
-    // Cloudinary auto-generate a jpg thumbnail from the video.
-    const posterUrl = item.secureUrl
-      .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-      .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
+    // Poster: shared helper strips any leftover video-only transforms.
+    const posterUrl = videoPosterUrl(item.secureUrl);
     return (
       <div className="flex max-h-[90vh] max-w-[95vw] items-center justify-center">
         <video

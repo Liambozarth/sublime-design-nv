@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Masonry from "react-masonry-css";
 import Link from "next/link";
+import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 
 interface GridAsset {
   id: string;
@@ -19,18 +20,6 @@ interface GridAsset {
     serviceSlug: string | null;
     areaSlug: string | null;
   } | null;
-}
-
-/**
- * Build a Cloudinary poster URL from a video's secureUrl. First frame of
- * the video rendered as a JPG. Prevents black-screen on iOS Safari where
- * concurrent autoplay videos silently fail — the poster is always shown
- * even if the <video> never starts playing.
- */
-function videoPosterUrl(videoUrl: string): string {
-  return videoUrl
-    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-    .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
 }
 
 const breakpointCols = {
