@@ -96,6 +96,7 @@ export default async function HomeCategories() {
                     src={cover.url}
                     alt={cover.alt ?? service.shortTitle}
                     className="absolute inset-0 h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                    style={{ objectPosition: "center 35%" }}
                     loading="lazy"
                   />
                 ) : (

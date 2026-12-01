@@ -376,8 +376,15 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
         {/* LEFT: hero + photo grid */}
         <div className="lg:col-span-3 space-y-4">
           <div
-            className="relative overflow-hidden rounded-xl bg-charcoal"
-            style={{ aspectRatio: "4 / 3" }}
+            className="relative mx-auto overflow-hidden rounded-xl bg-charcoal"
+            style={{
+              aspectRatio:
+                coverAsset?.width && coverAsset?.height
+                  ? `${coverAsset.width} / ${coverAsset.height}`
+                  : "4 / 3",
+              maxHeight: "75vh",
+              maxWidth: "100%",
+            }}
           >
             {coverAsset ? (
               coverAsset.kind === "VIDEO" ? (

@@ -139,7 +139,17 @@ export default async function BlogDetailPage({ params }: Props) {
       </header>
 
       {post.featuredAsset?.secureUrl ? (
-        <div className="relative mb-8 aspect-[16/10] overflow-hidden rounded-lg bg-cream">
+        <div
+          className="relative mb-8 mx-auto overflow-hidden rounded-lg bg-cream"
+          style={{
+            aspectRatio:
+              post.featuredAsset.width && post.featuredAsset.height
+                ? `${post.featuredAsset.width} / ${post.featuredAsset.height}`
+                : "16 / 10",
+            maxHeight: "75vh",
+            maxWidth: "100%",
+          }}
+        >
           <Image
             src={post.featuredAsset.secureUrl}
             alt={post.featuredAsset.alt || post.title}

@@ -474,6 +474,9 @@ export type ProjectImageAsset = {
   source: AssetSource;
   caption?: string;
   resourceType?: "image" | "video";
+  // Sprint 21.16 — natural dimensions for aspect-ratio-preserving layouts
+  width?: number | null;
+  height?: number | null;
 };
 
 export type ProjectPreviewAsset = ProjectImageAsset;
@@ -538,6 +541,8 @@ export async function getProjectImages(
         index === 0
           ? project?.heroCaption
           : project?.galleryCaptions?.[index - 1],
+      width: img.width ?? null,
+      height: img.height ?? null,
     }));
   }
 
@@ -560,6 +565,8 @@ export async function getProjectImages(
         index === 0
           ? project?.heroCaption
           : project?.galleryCaptions?.[index - 1],
+      width: asset.width ?? null,
+      height: asset.height ?? null,
     }));
   }
 
@@ -580,6 +587,8 @@ export async function getProjectImages(
       index === 0
         ? project?.heroCaption
         : project?.galleryCaptions?.[index - 1],
+    width: null,
+    height: null,
   }));
 }
 

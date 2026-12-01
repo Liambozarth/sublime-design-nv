@@ -230,10 +230,18 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* LEFT: hero + AI + strip */}
         <div className="lg:col-span-3">
-          {/* HERO — big preview of current lead */}
+          {/* HERO — big preview of current lead. Natural aspect ratio so
+              portrait photos don't get letterboxed into a landscape box. */}
           <div
-            className="relative overflow-hidden rounded-2xl bg-charcoal shadow-lg"
-            style={{ aspectRatio: "4 / 3" }}
+            className="relative mx-auto overflow-hidden rounded-2xl bg-charcoal shadow-lg"
+            style={{
+              aspectRatio:
+                leadAsset?.width && leadAsset?.height
+                  ? `${leadAsset.width} / ${leadAsset.height}`
+                  : "4 / 3",
+              maxHeight: "75vh",
+              maxWidth: "100%",
+            }}
           >
             {leadAsset ? (
               leadAsset.kind === "VIDEO" ? (
