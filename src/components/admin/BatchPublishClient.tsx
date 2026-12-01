@@ -25,7 +25,13 @@ type BatchAsset = {
   isAnyProjectCover: boolean;
 };
 
-type Suggestion = { assetId: string; reason: string } | null;
+type Suggestion = {
+  assetId: string;
+  reason: string;
+  title?: string | null;
+  serviceSlug?: string | null;
+  areaSlug?: string | null;
+} | null;
 
 /**
  * Turn a Cloudinary video URL into its first-frame poster JPG so we can
@@ -125,7 +131,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       );
       const json = (await res.json()) as {
         ok: boolean;
-        suggestion?: { assetId: string; reason: string } | null;
+        suggestion?: Suggestion;
         error?: string;
       };
       if (!res.ok || !json.ok) {
@@ -133,13 +139,25 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       } else if (json.suggestion) {
         setSuggestion(json.suggestion);
         setLeadId(json.suggestion.assetId);
+        // Sprint 21.21: also auto-fill the project title + service + area
+        // so one click populates the whole form. Only overwrite empty
+        // fields so we don't stomp on what Brandon already typed.
+        if (json.suggestion.title && !projectTitle.trim()) {
+          setProjectTitle(json.suggestion.title);
+        }
+        if (json.suggestion.serviceSlug && !serviceSlug) {
+          setServiceSlug(json.suggestion.serviceSlug);
+        }
+        if (json.suggestion.areaSlug && !areaSlug) {
+          setAreaSlug(json.suggestion.areaSlug);
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI suggestion failed");
     } finally {
       setSuggesting(false);
     }
-  }, [batchId]);
+  }, [batchId, projectTitle, serviceSlug, areaSlug]);
 
   const publish = useCallback(async () => {
     if (!projectTitle.trim()) {
@@ -304,12 +322,14 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
               {suggesting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  AI is looking...
+                  AI is working...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4 text-red" />
-                  {suggestion ? "AI pick again" : "Let AI pick the lead"}
+                  {suggestion
+                    ? "Run AI again"
+                    : "✨ Let AI fill everything (lead + title + category + area)"}
                 </>
               )}
             </button>

@@ -101,11 +101,41 @@ async function loadProjectsForService(serviceSlug: string): Promise<ProjectTile[
       },
     });
 
+    // Sprint 21.21: find the admin-pinned category hero (if any) so the
+    // Project that contains it bubbles to the top of the grid. Without
+    // this, the `/categories` thumbnail shows the pinned hero photo but
+    // tapping into `/categories/<service>` could show the user a
+    // different project first (last-updated wins) — which is the "it
+    // shows the other media wall" bug Brandon hit.
+    const pinnedHero = await db.asset.findFirst({
+      where: {
+        published: true,
+        kind: "IMAGE",
+        categoryHeroSlug: serviceSlug,
+      },
+      select: {
+        id: true,
+        projectLinks: {
+          take: 1,
+          select: { projectId: true },
+        },
+      },
+    });
+    const pinnedProjectId = pinnedHero?.projectLinks[0]?.projectId ?? null;
+
     const tiles: ProjectTile[] = projects
       .map((p) => {
         const photos = p.assets.map((a) => a.asset).filter((a) => a.kind === "IMAGE");
         if (photos.length === 0) return null;
-        const heroPhoto = photos.find((a) => a.id === p.coverAssetId) ?? photos[0];
+        // If this project owns the admin-pinned category hero photo,
+        // force that photo to be the project's hero too (overrides
+        // whatever coverAssetId is).
+        const heroPhoto =
+          (pinnedProjectId === p.id && pinnedHero
+            ? photos.find((a) => a.id === pinnedHero.id)
+            : undefined) ??
+          photos.find((a) => a.id === p.coverAssetId) ??
+          photos[0];
         return {
           id: p.id,
           slug: p.slug,
@@ -136,6 +166,16 @@ async function loadProjectsForService(serviceSlug: string): Promise<ProjectTile[
         };
       })
       .filter((t): t is ProjectTile => t !== null);
+
+    // Bubble the project that owns the pinned hero to position #1 so what
+    // the user tapped on `/categories` matches what they see first here.
+    if (pinnedProjectId) {
+      const idx = tiles.findIndex((t) => t.id === pinnedProjectId);
+      if (idx > 0) {
+        const [pinned] = tiles.splice(idx, 1);
+        tiles.unshift(pinned);
+      }
+    }
 
     return tiles;
   } catch {
