@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles, Loader2, Check, Star } from "lucide-react";
+import { Sparkles, Loader2, Check, Star, Play } from "lucide-react";
 import { ACTIVE_SERVICES } from "@/content/services";
 import { ADMIN_AREA_CHOICES } from "@/content/areas";
 
@@ -25,27 +25,41 @@ type BatchAsset = {
   isAnyProjectCover: boolean;
 };
 
-type Suggestion = {
-  assetId: string;
-  reason: string;
-} | null;
+type Suggestion = { assetId: string; reason: string } | null;
+
+/**
+ * Turn a Cloudinary video URL into its first-frame poster JPG so we can
+ * show the video's poster in the hero + strip without loading the clip.
+ */
+function posterUrl(a: BatchAsset): string {
+  if (a.kind !== "VIDEO") return a.secureUrl;
+  return a.secureUrl
+    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
+    .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
+}
 
 /**
  * BatchPublishClient — the "lay it all out and pick the hero" screen.
  *
- * Shows every photo in the batch as a thumbnail grid. Admin picks one
- * (either manually or with the AI suggestion button), fills in the
- * project title + service + area, and hits Publish — one API call
- * creates the Project, links every photo, sets the cover, and
- * publishes everything.
+ * NEW layout (Sprint 21.7):
+ *   ┌───────────────────────────────┐
+ *   │ BIG HERO showing current lead │
+ *   │ (video or image, with chrome) │
+ *   ├───────────────────────────────┤
+ *   │ [AI pick] button + reason     │
+ *   ├───────────────────────────────┤
+ *   │ Horizontal thumbnail strip → →│
+ *   ├───────────────────────────────┤
+ *   │ Title / Category / Publish    │
+ *   └───────────────────────────────┘
  *
- * Sprint 21.6.
+ * Videos work as the lead. Strip includes every asset in upload order.
  */
 export default function BatchPublishClient({ batchId }: { batchId: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<BatchAsset[]>([]);
-  const [coverAssetId, setCoverAssetId] = useState<string | null>(null);
+  const [leadId, setLeadId] = useState<string | null>(null);
   const [projectTitle, setProjectTitle] = useState("");
   const [serviceSlug, setServiceSlug] = useState<string>("");
   const [areaSlug, setAreaSlug] = useState<string>("");
@@ -55,6 +69,8 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
   const [suggestion, setSuggestion] = useState<Suggestion>(null);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const stripRef = useRef<HTMLDivElement | null>(null);
 
   // Load batch
   useEffect(() => {
@@ -67,9 +83,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
           return;
         }
         setAssets(data.assets);
-        // Preselect the first asset as cover
-        setCoverAssetId(data.assets[0]?.id ?? null);
-        // Preselect service + area from the first asset if set
+        setLeadId(data.assets[0]?.id ?? null);
         if (data.inferredDefaults?.primaryServiceSlug) {
           setServiceSlug(data.inferredDefaults.primaryServiceSlug);
         }
@@ -84,9 +98,23 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       });
   }, [batchId]);
 
+  const leadAsset = useMemo(
+    () => assets.find((a) => a.id === leadId) ?? assets[0] ?? null,
+    [assets, leadId],
+  );
+
+  // Keep the strip scrolled so the current lead thumb is in view
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !leadId) return;
+    const el = strip.querySelector<HTMLButtonElement>(`[data-id="${leadId}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [leadId]);
+
   const askAi = useCallback(async () => {
     setSuggesting(true);
     setSuggestion(null);
+    setError(null);
     try {
       const res = await fetch(
         `/api/admin/upload-batches/${batchId}/suggest-cover`,
@@ -101,7 +129,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
         setError(json.error || `HTTP ${res.status}`);
       } else if (json.suggestion) {
         setSuggestion(json.suggestion);
-        setCoverAssetId(json.suggestion.assetId);
+        setLeadId(json.suggestion.assetId);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI suggestion failed");
@@ -115,8 +143,8 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       setError("Project title is required.");
       return;
     }
-    if (!coverAssetId) {
-      setError("Pick a cover photo first.");
+    if (!leadId) {
+      setError("Pick a lead first.");
       return;
     }
     setPublishing(true);
@@ -129,7 +157,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             projectTitle: projectTitle.trim(),
-            coverAssetId,
+            coverAssetId: leadId,
             serviceSlug: serviceSlug || null,
             areaSlug: areaSlug || null,
             setCategoryHero,
@@ -146,14 +174,13 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
         setError(json.error || `HTTP ${res.status}`);
         setPublishing(false);
       } else if (json.project) {
-        // Navigate to the live project page
         router.push(`/projects/${json.project.slug}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Publish failed");
       setPublishing(false);
     }
-  }, [batchId, projectTitle, coverAssetId, serviceSlug, areaSlug, setCategoryHero, publishLive, router]);
+  }, [batchId, projectTitle, leadId, serviceSlug, areaSlug, setCategoryHero, publishLive, router]);
 
   if (loading) {
     return (
@@ -175,31 +202,90 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
     );
   }
 
+  const leadIndex = leadAsset ? assets.findIndex((a) => a.id === leadAsset.id) : -1;
+  const videoCount = assets.filter((a) => a.kind === "VIDEO").length;
+  const imageCount = assets.length - videoCount;
+
   return (
     <>
+      {/* Header */}
       <div className="mt-8">
         <Link href="/admin/photos" className="text-sm text-gray-mid hover:text-red">
           ← Back to Photos
         </Link>
         <h1 className="mt-2 text-3xl text-charcoal md:text-4xl">Publish Batch as Project</h1>
         <p className="mt-2 text-gray-mid">
-          {assets.length} photos in this batch. Pick the lead photo, fill in the project
-          details, and publish them all at once.
+          {imageCount} photo{imageCount === 1 ? "" : "s"}
+          {videoCount > 0 ? ` + ${videoCount} video${videoCount === 1 ? "" : "s"}` : ""} in this batch.
+          Pick the lead (photo OR video), name the project, publish.
         </p>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Thumbnail grid — 2 cols */}
-        <div className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl text-charcoal">
-              Pick the lead / cover photo
-            </h2>
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+        {/* LEFT: hero + AI + strip */}
+        <div className="lg:col-span-3">
+          {/* HERO — big preview of current lead */}
+          <div
+            className="relative overflow-hidden rounded-2xl bg-charcoal shadow-lg"
+            style={{ aspectRatio: "4 / 3" }}
+          >
+            {leadAsset ? (
+              leadAsset.kind === "VIDEO" ? (
+                <video
+                  key={leadAsset.id}
+                  src={leadAsset.secureUrl}
+                  poster={posterUrl(leadAsset)}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={leadAsset.id}
+                  src={leadAsset.secureUrl}
+                  alt={leadAsset.alt ?? leadAsset.title ?? ""}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )
+            ) : null}
+
+            {/* LEAD badge top-left */}
+            <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red px-3 py-1 text-xs font-bold text-white shadow-md">
+              <Star className="h-3.5 w-3.5 fill-white" />
+              LEAD · #{leadIndex + 1} of {assets.length}
+            </div>
+
+            {leadAsset?.kind === "VIDEO" && (
+              <div className="absolute right-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                VIDEO
+              </div>
+            )}
+
+            {suggestion?.assetId === leadAsset?.id && (
+              <div className="absolute bottom-3 left-3 right-3 rounded-lg bg-black/70 px-3 py-2 text-xs text-white backdrop-blur-sm">
+                <div className="flex items-start gap-1.5">
+                  <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red" />
+                  <div>
+                    <div className="font-semibold">AI picked this one.</div>
+                    <div className="mt-0.5 text-white/85">{suggestion?.reason}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* AI pick button */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void askAi()}
               disabled={suggesting}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-charcoal transition hover:border-red hover:text-red disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-charcoal shadow-sm transition hover:border-red hover:text-red disabled:opacity-60"
+              style={{ border: "1px solid var(--color-gray-200, #e5e7eb)" }}
             >
               {suggesting ? (
                 <>
@@ -209,93 +295,95 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
               ) : (
                 <>
                   <Sparkles className="h-4 w-4 text-red" />
-                  Let AI pick the best photo
+                  {suggestion ? "AI pick again" : "Let AI pick the lead"}
                 </>
               )}
             </button>
+            {suggestion && leadId !== suggestion.assetId && (
+              <button
+                type="button"
+                onClick={() => setLeadId(suggestion.assetId)}
+                className="rounded-lg border border-red/30 bg-red/5 px-3 py-2 text-xs font-semibold text-red hover:bg-red/10"
+              >
+                ← Use AI&apos;s pick
+              </button>
+            )}
+            <span className="text-xs text-gray-mid">
+              — or scroll the strip below and tap any to make it the lead
+            </span>
           </div>
 
-          {suggestion && (
-            <div className="mb-4 rounded-lg border border-red/30 bg-red/5 p-3 text-sm">
-              <div className="flex items-start gap-2">
-                <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-red" />
-                <div>
-                  <div className="font-semibold text-charcoal">
-                    AI picked the highlighted photo below.
-                  </div>
-                  <div className="mt-0.5 text-gray-mid">{suggestion.reason}</div>
-                  <div className="mt-1 text-xs text-gray-mid">
-                    You can still tap any other photo to override.
-                  </div>
-                </div>
-              </div>
+          {/* STRIP — horizontal scroll through every asset */}
+          <div className="mt-6">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-gray-mid">
+                All {assets.length} shots — tap to make it the LEAD
+              </h2>
+              <span className="text-xs text-gray-mid">
+                #{leadIndex + 1} currently selected
+              </span>
             </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {assets.map((asset) => {
-              const isCover = coverAssetId === asset.id;
-              const wasAiPick = suggestion?.assetId === asset.id;
-              const aspectRatio =
-                asset.width && asset.height
-                  ? `${asset.width} / ${asset.height}`
-                  : "1 / 1";
-              return (
-                <button
-                  key={asset.id}
-                  type="button"
-                  onClick={() => setCoverAssetId(asset.id)}
-                  className={`group relative overflow-hidden rounded-lg border-4 outline-none transition ${
-                    isCover
-                      ? "border-red shadow-lg"
-                      : "border-transparent hover:border-gray-300"
-                  }`}
-                  style={{ aspectRatio }}
-                >
-                  {asset.kind === "VIDEO" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+            <div
+              ref={stripRef}
+              className="scrollbar-none flex gap-2 overflow-x-auto pb-2"
+              style={{ scrollbarWidth: "none" }}
+            >
+              {assets.map((asset, i) => {
+                const isLead = asset.id === leadId;
+                const wasAiPick = suggestion?.assetId === asset.id;
+                const aspectRatio =
+                  asset.width && asset.height
+                    ? `${asset.width} / ${asset.height}`
+                    : "4 / 3";
+                return (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    data-id={asset.id}
+                    onClick={() => setLeadId(asset.id)}
+                    className={`relative flex-shrink-0 overflow-hidden rounded-lg transition ${
+                      isLead
+                        ? "ring-4 ring-red shadow-lg"
+                        : "opacity-70 ring-2 ring-transparent hover:opacity-100 hover:ring-gray-300"
+                    }`}
+                    style={{ aspectRatio, height: 112 }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={asset.secureUrl
-                        .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-                        .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg")}
+                      src={posterUrl(asset)}
                       alt={asset.alt ?? ""}
                       className="absolute inset-0 h-full w-full object-cover"
                       loading="lazy"
                     />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={asset.secureUrl}
-                      alt={asset.alt ?? ""}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
-                  {isCover && (
-                    <div className="absolute left-1 top-1 inline-flex items-center gap-1 rounded-full bg-red px-2 py-0.5 text-[10px] font-semibold text-white">
-                      <Star className="h-3 w-3" />
-                      LEAD
+                    <div className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                      {i + 1}
                     </div>
-                  )}
-                  {wasAiPick && !isCover && (
-                    <div className="absolute left-1 top-1 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                      <Sparkles className="h-3 w-3" />
-                      AI PICK
-                    </div>
-                  )}
-                  {asset.kind === "VIDEO" && (
-                    <div className="absolute right-1 top-1 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                      VIDEO
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+                    {asset.kind === "VIDEO" && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm">
+                          <Play className="h-3.5 w-3.5 fill-white text-white" />
+                        </div>
+                      </div>
+                    )}
+                    {isLead && (
+                      <div className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-red text-[11px] font-bold text-white shadow">
+                        <Star className="h-3.5 w-3.5 fill-white" />
+                      </div>
+                    )}
+                    {wasAiPick && !isLead && (
+                      <div className="absolute right-1 top-1 rounded-full bg-black/70 p-1 backdrop-blur-sm">
+                        <Sparkles className="h-3 w-3 text-red" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Form sidebar */}
-        <div className="space-y-4">
+        {/* RIGHT: form */}
+        <div className="space-y-4 lg:col-span-2">
           <div className="rounded-xl border border-gray-200 bg-white p-4">
             <h2 className="font-display text-lg text-charcoal">Project Details</h2>
 
@@ -372,7 +460,7 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
           <button
             type="button"
             onClick={() => void publish()}
-            disabled={publishing || !coverAssetId || !projectTitle.trim()}
+            disabled={publishing || !leadId || !projectTitle.trim()}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-red px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
           >
             {publishing ? (
@@ -393,6 +481,11 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
               {error}
             </div>
           )}
+
+          {/* Tiny mobile help */}
+          <p className="text-xs text-gray-mid">
+            Tip: on mobile, swipe the thumbnail row left/right. Videos can be the lead — the first frame becomes the cover image.
+          </p>
         </div>
       </div>
     </>

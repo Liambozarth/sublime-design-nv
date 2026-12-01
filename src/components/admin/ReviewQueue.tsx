@@ -369,25 +369,32 @@ export default function ReviewQueue() {
       </div>
 
       {/* Sprint 21.6: batch-publish shortcut. If the current asset belongs
-          to an upload batch with 2+ other PENDING siblings, offer the
-          one-shot wizard. */}
+          to an upload batch with 2+ pending siblings, offer the one-shot
+          wizard — this is almost always what Brandon wants over reviewing
+          one-at-a-time. Sprint 21.7 made it big + red so it can't be missed. */}
       {current.uploadBatchId &&
         queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length >= 2 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red/30 bg-red/5 p-3">
-            <div>
-              <p className="font-ui text-sm font-semibold text-charcoal">
-                ⚡ Batch of {queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length} photos
-              </p>
-              <p className="mt-0.5 font-ui text-xs text-gray-mid">
-                Publish them all as one new Project in one shot — pick the lead photo, title it, done.
-              </p>
+          <div className="mt-3 overflow-hidden rounded-xl border-2 border-red bg-red p-4 text-white shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-ui text-base font-bold">
+                  ⚡ You uploaded a batch of {queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length} photos together
+                </p>
+                <p className="mt-1 font-ui text-sm text-white/90">
+                  Faster way: see all {queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length} at once, let AI suggest the best lead photo
+                  (or video), tweak if you want, publish as one Project.
+                </p>
+              </div>
+              <Link
+                href={`/admin/batches/${current.uploadBatchId}/publish`}
+                className="font-ui inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-red shadow transition hover:bg-cream"
+              >
+                ★ Open Batch Publish →
+              </Link>
             </div>
-            <Link
-              href={`/admin/batches/${current.uploadBatchId}/publish`}
-              className="font-ui rounded-lg bg-red px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
-            >
-              ★ Publish batch as Project →
-            </Link>
+            <p className="mt-2 font-ui text-xs text-white/70">
+              Or scroll past this and keep reviewing one at a time below.
+            </p>
           </div>
         )}
 

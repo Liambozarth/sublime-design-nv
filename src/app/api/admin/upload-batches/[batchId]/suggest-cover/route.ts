@@ -34,11 +34,11 @@ export async function POST(_req: NextRequest, { params }: Params) {
     );
   }
 
-  // Pull the batch's image assets — cap at 15 so the call stays bounded.
+  // Pull the batch's media — both images AND videos (video is sent as its
+  // Cloudinary poster frame). Cap at 15 so the call stays bounded.
   const assets = await db.asset.findMany({
     where: {
       uploadBatchId: params.batchId,
-      kind: "IMAGE",
     },
     orderBy: { createdAt: "asc" },
     take: 15,
@@ -48,6 +48,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
       publicId: true,
       alt: true,
       title: true,
+      kind: true,
     },
   });
 
@@ -64,19 +65,28 @@ export async function POST(_req: NextRequest, { params }: Params) {
 
   // Compact each image for the vision call — the model doesn't need full
   // resolution to compare composition, lighting, and cleanliness.
+  // For videos, swap /video/upload/ for /image/upload/ to get the first-
+  // frame poster as a JPG, which Cloudinary generates on demand.
   const payloadAssets = assets.map((a) => {
-    const compact = a.secureUrl.includes("/image/upload/")
-      ? a.secureUrl.replace(
-          "/image/upload/",
-          "/image/upload/c_limit,w_768,q_auto,f_auto/",
-        )
-      : a.secureUrl;
-    return { id: a.id, url: compact };
+    let url = a.secureUrl;
+    if (url.includes("/video/upload/")) {
+      // Video → poster frame
+      url = url
+        .replace("/video/upload/", "/image/upload/c_limit,w_768,q_auto,f_auto/")
+        .replace(/\.(mp4|mov|webm|m4v)$/i, ".jpg");
+    } else if (url.includes("/image/upload/")) {
+      url = url.replace(
+        "/image/upload/",
+        "/image/upload/c_limit,w_768,q_auto,f_auto/",
+      );
+    }
+    return { id: a.id, url, kind: a.kind };
   });
 
-  const prompt = `You are picking the lead "cover" photo for a custom-carpentry project portfolio card at Sublime Design NV, a Las Vegas finish carpentry contractor.
+  const videoCount = payloadAssets.filter((a) => a.kind === "VIDEO").length;
+  const prompt = `You are picking the lead "cover" shot for a custom-carpentry project portfolio card at Sublime Design NV, a Las Vegas finish carpentry contractor.
 
-The cover photo is what potential clients see FIRST on the website. Pick the single best shot from the ${assets.length} photos below.
+The cover is what potential clients see FIRST on the website. Pick the single best shot from the ${assets.length} ${videoCount > 0 ? `media items (${assets.length - videoCount} photos + ${videoCount} video poster frames)` : "photos"} below.${videoCount > 0 ? " VIDEOS are shown to you as their first-frame poster — pick a video only when that first frame beats every photo." : ""}
 
 Judge by:
 1. Is the finished work the clear subject? (reject shots that are mostly empty room, bare drywall, in-progress scaffolding, or tool piles)
