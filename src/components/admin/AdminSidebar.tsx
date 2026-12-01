@@ -46,6 +46,7 @@ const NAV_GROUPS = [
       { href: "/admin/photos", label: "Photos", icon: ImageIcon },
       { href: "/admin/review", label: "Review", icon: ClipboardCheck },
       { href: "/admin/projects", label: "Projects", icon: FolderOpen },
+      { href: "/admin/projects-by-category", label: "By Category", icon: Layers },
       { href: "/admin/media", label: "Media Manager", icon: Film },
     ],
   },

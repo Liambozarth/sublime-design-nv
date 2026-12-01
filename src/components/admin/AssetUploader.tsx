@@ -814,6 +814,13 @@ export default function AssetUploader() {
           detail: { assetIds: createdAssetIds, uploadBatchId },
         }),
       );
+      // Sprint 21.6: reset the uploader so Brandon can immediately drop
+      // a new batch. The previous batch is recorded in lastCompletedBatch
+      // and surfaced below as a success card — no risk of thinking the
+      // files didn't publish.
+      setFiles([]);
+      setStatuses([]);
+      setError(null);
       setTimeout(() => {
         batchSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 400);
@@ -1432,19 +1439,27 @@ export default function AssetUploader() {
       {/* Completed batch actions */}
       <div ref={batchSectionRef}>
         {lastCompletedBatch && quickUpload && (
-          <div className="mt-5 rounded-xl border-2 border-navy/30 bg-navy/5 p-4">
-            <p className="font-ui text-xs uppercase tracking-[0.18em] text-navy">Batch Uploaded</p>
-            <h3 className="mt-2 text-lg text-charcoal">AI is tagging your photos</h3>
+          <div className="mt-5 rounded-xl border-2 border-red/40 bg-red/5 p-4">
+            <p className="font-ui text-xs uppercase tracking-[0.18em] text-red">✓ Batch Uploaded</p>
+            <h3 className="mt-2 text-lg text-charcoal">
+              {lastCompletedBatch.assetIds.length} photo{lastCompletedBatch.assetIds.length === 1 ? "" : "s"} uploaded. AI is tagging now.
+            </h3>
             <p className="mt-2 text-sm text-gray-mid">
-              {lastCompletedBatch.assetIds.length} photo{lastCompletedBatch.assetIds.length === 1 ? "" : "s"} uploaded and queued.
-              Review the AI suggestions and publish when ready.
+              Ready to publish as a project? Pick the lead photo (or let AI pick), add a title, and publish in one shot.
+              Uploader is cleared — you can also drop another batch above.
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href={`/admin/batches/${lastCompletedBatch.uploadBatchId}/publish`}
+                className="font-ui inline-flex items-center gap-2 rounded-lg bg-red px-5 py-2.5 text-sm font-semibold text-white"
+              >
+                ★ Publish as Project →
+              </Link>
               <Link
                 href="/admin/review"
-                className="font-ui inline-flex items-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white"
+                className="font-ui inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-charcoal hover:border-red hover:text-red"
               >
-                Review {lastCompletedBatch.assetIds.length} photo{lastCompletedBatch.assetIds.length === 1 ? "" : "s"} now →
+                Review one at a time
               </Link>
             </div>
           </div>

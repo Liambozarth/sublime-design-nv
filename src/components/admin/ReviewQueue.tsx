@@ -368,6 +368,29 @@ export default function ReviewQueue() {
         )}
       </div>
 
+      {/* Sprint 21.6: batch-publish shortcut. If the current asset belongs
+          to an upload batch with 2+ other PENDING siblings, offer the
+          one-shot wizard. */}
+      {current.uploadBatchId &&
+        queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length >= 2 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red/30 bg-red/5 p-3">
+            <div>
+              <p className="font-ui text-sm font-semibold text-charcoal">
+                ⚡ Batch of {queue.filter((q) => q.uploadBatchId === current.uploadBatchId).length} photos
+              </p>
+              <p className="mt-0.5 font-ui text-xs text-gray-mid">
+                Publish them all as one new Project in one shot — pick the lead photo, title it, done.
+              </p>
+            </div>
+            <Link
+              href={`/admin/batches/${current.uploadBatchId}/publish`}
+              className="font-ui rounded-lg bg-red px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              ★ Publish batch as Project →
+            </Link>
+          </div>
+        )}
+
       <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Photo + AI extras + colors */}
         <div className="space-y-4">

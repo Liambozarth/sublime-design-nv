@@ -1,0 +1,342 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Search, Star, ChevronDown, ChevronRight } from "lucide-react";
+
+type ProjectAsset = {
+  id: string;
+  publicId: string;
+  secureUrl: string;
+  alt: string | null;
+  title: string | null;
+  kind: "IMAGE" | "VIDEO";
+  isCategoryHero: boolean;
+};
+
+type ProjectItem = {
+  id: string;
+  slug: string;
+  title: string;
+  areaSlug: string | null;
+  location: string | null;
+  published: boolean;
+  status: string;
+  coverAssetId: string | null;
+  updatedAt: string;
+  assets: ProjectAsset[];
+};
+
+type Group = {
+  serviceSlug: string | null;
+  label: string;
+  projects: ProjectItem[];
+};
+
+/**
+ * Projects grouped by category, with search + collapse + inline cover
+ * swapper. Everything the admin needs to find a project and change its
+ * lead photo in one or two clicks.
+ *
+ * Sprint 21.6.
+ */
+export default function ProjectsByCategoryClient({ groups }: { groups: Group[] }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  const filteredGroups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return groups;
+    return groups
+      .map((g) => ({
+        ...g,
+        projects: g.projects.filter((p) => {
+          const hay = [
+            p.title,
+            p.slug,
+            p.location ?? "",
+            p.areaSlug ?? "",
+          ]
+            .join(" ")
+            .toLowerCase();
+          return hay.includes(q);
+        }),
+      }))
+      .filter((g) => g.projects.length > 0);
+  }, [groups, query]);
+
+  function toggle(key: string) {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  // Count totals
+  const totalProjects = groups.reduce((n, g) => n + g.projects.length, 0);
+  const filteredTotal = filteredGroups.reduce((n, g) => n + g.projects.length, 0);
+
+  return (
+    <div className="mt-6">
+      {/* Search bar */}
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-mid" />
+        <input
+          type="text"
+          placeholder="Search projects by title, slug, location..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-3 py-2.5 text-sm"
+        />
+      </div>
+
+      <div className="mb-3 text-xs text-gray-mid">
+        {query
+          ? `${filteredTotal} of ${totalProjects} projects matching "${query}"`
+          : `${totalProjects} projects across ${groups.length} categories`}
+      </div>
+
+      {filteredGroups.length === 0 ? (
+        <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-mid">
+          No projects match that search.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredGroups.map((group) => {
+            const key = group.serviceSlug ?? "_unassigned";
+            const isCollapsed = collapsed.has(key);
+            return (
+              <section
+                key={key}
+                className="overflow-hidden rounded-xl border border-gray-200 bg-white"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggle(key)}
+                  className="flex w-full items-center justify-between bg-cream px-4 py-3 text-left hover:bg-gray-warm"
+                >
+                  <div className="flex items-center gap-2">
+                    {isCollapsed ? (
+                      <ChevronRight className="h-4 w-4 text-gray-mid" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-gray-mid" />
+                    )}
+                    <h2 className="font-display text-lg text-charcoal">
+                      {group.label}
+                    </h2>
+                    <span className="rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[10px] uppercase tracking-wider text-gray-mid">
+                      {group.projects.length}
+                    </span>
+                  </div>
+                  {group.serviceSlug && (
+                    <Link
+                      href={`/categories/${group.serviceSlug}`}
+                      target="_blank"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-xs text-red hover:underline"
+                    >
+                      View on site ↗
+                    </Link>
+                  )}
+                </button>
+
+                {!isCollapsed && (
+                  <div className="divide-y divide-gray-100">
+                    {group.projects.map((project) => (
+                      <ProjectRow
+                        key={project.id}
+                        project={project}
+                        serviceSlug={group.serviceSlug}
+                        onChange={() => router.refresh()}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Single project row ───────────────────────────────────────────
+function ProjectRow({
+  project,
+  serviceSlug,
+  onChange,
+}: {
+  project: ProjectItem;
+  serviceSlug: string | null;
+  onChange: () => void;
+}) {
+  const [coverAssetId, setCoverAssetId] = useState(project.coverAssetId);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const coverAsset =
+    project.assets.find((a) => a.id === coverAssetId) ?? project.assets[0];
+
+  async function pickCover(assetId: string) {
+    setBusy(assetId);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/assets/${assetId}/set-hero`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "project", projectId: project.id }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setMessage(json.error || `HTTP ${res.status}`);
+      } else {
+        setCoverAssetId(assetId);
+        setMessage("New lead photo set.");
+        onChange();
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function pinCategoryHero(assetId: string) {
+    if (!serviceSlug) return;
+    setBusy(`cat:${assetId}`);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/assets/${assetId}/set-hero`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "category", serviceSlug }),
+      });
+      const json = (await res.json()) as { ok: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setMessage(json.error || `HTTP ${res.status}`);
+      } else {
+        setMessage(`Pinned as hero on /categories/${serviceSlug}.`);
+        onChange();
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="p-4">
+      <div className="flex items-start gap-4">
+        {/* Current cover thumb */}
+        {coverAsset ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverAsset.secureUrl}
+            alt={coverAsset.alt ?? project.title}
+            className="h-20 w-20 flex-shrink-0 rounded-md object-cover sm:h-24 sm:w-24"
+            loading="lazy"
+          />
+        ) : (
+          <div className="h-20 w-20 flex-shrink-0 rounded-md bg-cream sm:h-24 sm:w-24" />
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="font-semibold text-charcoal">{project.title}</h3>
+              <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-gray-mid">
+                <span>{project.assets.length} photos</span>
+                {project.location && <span>· {project.location}</span>}
+                {project.areaSlug && <span>· {project.areaSlug.replace(/-/g, " ")}</span>}
+                {!project.published && (
+                  <span className="rounded-full bg-yellow-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-yellow-800">
+                    Draft
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex-shrink-0 space-x-2 text-xs">
+              <Link
+                href={`/projects/${project.slug}`}
+                target="_blank"
+                className="text-red hover:underline"
+              >
+                View ↗
+              </Link>
+            </div>
+          </div>
+
+          {/* Photo strip for cover picking */}
+          {project.assets.length > 1 && (
+            <div className="mt-3">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-mid">
+                Tap a photo to make it the LEAD / project cover
+                {serviceSlug && " — or ⭐ to make it the category hero"}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {project.assets.map((asset) => {
+                  const isCover = asset.id === coverAssetId;
+                  const isSaving = busy === asset.id;
+                  const isCatSaving = busy === `cat:${asset.id}`;
+                  return (
+                    <div key={asset.id} className="relative flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void pickCover(asset.id)}
+                        disabled={isSaving || busy !== null}
+                        className={`relative block h-16 w-16 overflow-hidden rounded border-2 transition ${
+                          isCover
+                            ? "border-red shadow-sm"
+                            : "border-transparent hover:border-gray-300"
+                        } ${isSaving ? "opacity-60" : ""}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={asset.secureUrl}
+                          alt={asset.alt ?? ""}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                        {isCover && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-red/30">
+                            <Star className="h-5 w-5 fill-white text-white" />
+                          </div>
+                        )}
+                        {asset.isCategoryHero && (
+                          <div className="absolute right-0 top-0 rounded-bl bg-red px-1 py-0.5 text-[8px] font-bold text-white">
+                            ⭐
+                          </div>
+                        )}
+                      </button>
+                      {serviceSlug && !asset.isCategoryHero && (
+                        <button
+                          type="button"
+                          onClick={() => void pinCategoryHero(asset.id)}
+                          disabled={busy !== null}
+                          title="Pin as category hero"
+                          className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-gray-300 bg-white px-1.5 py-0.5 text-[8px] font-bold text-gray-mid shadow-sm hover:border-red hover:text-red disabled:opacity-60"
+                        >
+                          {isCatSaving ? "..." : "⭐"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {message && (
+            <div className="mt-2 text-xs text-gray-mid">{message}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
