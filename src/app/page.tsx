@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import HeroWrapper from "@/components/home/HeroWrapper";
-import MasonryGrid from "@/components/home/MasonryGrid";
-import ServiceCards from "@/components/home/ServiceCards";
+import HomeCategories from "@/components/home/HomeCategories";
 import TrustSignals from "@/components/home/TrustSignals";
 import LocalBusinessSchema from "@/components/seo/LocalBusinessSchema";
 import { SITE } from "@/lib/constants";
@@ -46,54 +45,9 @@ export default async function HomePage() {
       <HeroWrapper />
       <TrustSignals />
 
-      <section className="bg-cream py-20">
-        <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <p className="font-ui text-sm uppercase tracking-widest text-red">What We Build</p>
-          <h2 className="mt-3 text-4xl text-charcoal md:text-5xl">Finish Carpentry Done Right</h2>
-          <p className="mt-4 max-w-3xl text-base text-gray-mid">
-            Premium custom finish carpentry focused on floating shelves, media walls, faux beams,
-            barn doors, mantels, cabinets, and trim upgrades across the Las Vegas Valley.
-          </p>
-          <ServiceCards />
-          <p className="mt-6 max-w-3xl text-sm text-gray-mid">
-            Explore focused service pages for{" "}
-            <Link href="/services/floating-shelves" className="font-semibold text-red hover:underline">
-              floating shelves
-            </Link>
-            ,{" "}
-            <Link href="/services/media-walls" className="font-semibold text-red hover:underline">
-              media walls
-            </Link>
-            , and{" "}
-            <Link href="/services/faux-beams" className="font-semibold text-red hover:underline">
-              faux beams
-            </Link>
-            {" "}completed across Las Vegas, Henderson, and Summerlin.
-          </p>
-        </div>
-      </section>
-
-      <section className="bg-white py-16">
-        <div className="mx-auto max-w-6xl px-4 md:px-8">
-          <div className="mb-8">
-            <p className="font-ui text-sm font-semibold uppercase tracking-widest text-red">
-              Our Work
-            </p>
-            <h2 className="mt-2 text-3xl text-charcoal md:text-4xl">
-              Built in Las Vegas Valley
-            </h2>
-          </div>
-          <MasonryGrid />
-          <div className="mt-8 text-center">
-            <Link
-              href="/projects"
-              className="font-ui inline-block rounded-lg bg-navy px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-navy/90"
-            >
-              View All Projects
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Sprint 21.11 — categories grid replaces the old What-We-Build +
+          Our Work sections. One scroll, one mental model. */}
+      <HomeCategories />
 
       <section className="bg-navy py-20 text-white">
         <div className="mx-auto max-w-7xl px-4 md:px-8">

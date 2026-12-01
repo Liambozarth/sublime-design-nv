@@ -52,18 +52,12 @@ export default async function HeroWrapper() {
             {subheadline}
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8">
             <Link
               href={quoteHref}
-              className="font-ui rounded-sm bg-red px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-red-dark"
+              className="font-ui inline-block rounded-sm bg-red px-8 py-3.5 text-center text-base font-semibold text-white transition-colors hover:bg-red-dark"
             >
               {ctaLabel}
-            </Link>
-            <Link
-              href="/categories"
-              className="font-ui rounded-sm border border-white/70 px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
-            >
-              Browse Categories
             </Link>
           </div>
         </div>
