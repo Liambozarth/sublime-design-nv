@@ -105,6 +105,8 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
   const [showPicker, setShowPicker] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
+  const [suggestingDesc, setSuggestingDesc] = useState(false);
+  const [descSuggestions, setDescSuggestions] = useState<string[]>([]);
 
   // Load the project
   const loadProject = useCallback(async () => {
@@ -208,6 +210,42 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
       setMessage(err instanceof Error ? err.message : "Suggest failed");
     } finally {
       setSuggesting(false);
+    }
+  }
+
+  async function suggestDescription() {
+    setSuggestingDesc(true);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/projects/${projectId}/suggest-description`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim() || null,
+            serviceSlug: serviceSlug || null,
+            areaSlug: areaSlug || null,
+            location: location.trim() || null,
+          }),
+        },
+      );
+      const data = (await res.json()) as {
+        ok: boolean;
+        description?: string;
+        alternates?: string[];
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.description) {
+        setMessage(data.error || `HTTP ${res.status}`);
+      } else {
+        setDescription(data.description);
+        setDescSuggestions(data.alternates ?? []);
+      }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Suggest failed");
+    } finally {
+      setSuggestingDesc(false);
     }
   }
 
@@ -606,17 +644,56 @@ export default function ProjectEditorClient({ projectId }: { projectId: string }
               />
             </label>
 
-            <label className="mt-3 block">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
-                Description
-              </span>
+            <div className="mt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-mid">
+                  Description (shown on site)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void suggestDescription()}
+                  disabled={suggestingDesc}
+                  className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-[11px] font-semibold text-red border border-red/30 hover:bg-red/5 disabled:opacity-60"
+                  title="Ask AI to draft a 2-3 sentence description from category + location + materials"
+                >
+                  {suggestingDesc ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Writing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3 w-3" />
+                      AI suggest
+                    </>
+                  )}
+                </button>
+              </div>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                rows={3}
+                rows={4}
+                placeholder="2-3 sentence project description for the public page..."
                 className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm"
               />
-            </label>
+              {descSuggestions.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-mid">
+                    Alternate version:
+                  </div>
+                  {descSuggestions.map((s, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setDescription(s)}
+                      className="block w-full rounded border border-gray-200 bg-cream px-2 py-1.5 text-left text-xs leading-5 text-charcoal hover:border-red hover:text-red"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-charcoal">
               <input
