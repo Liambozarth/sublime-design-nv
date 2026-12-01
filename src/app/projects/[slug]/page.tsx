@@ -337,29 +337,20 @@ export default async function ProjectDetailPage({ params }: Props) {
 
           {heroImage ? (
             <figure className="mt-8">
-              {/* Sprint 21.16: respect the hero image's natural aspect ratio
-                  so portraits don't get cropped or letterboxed into a fixed
-                  landscape box. Cap at 85vh on desktop so monster portraits
-                  don't own the whole viewport. */}
-              <div
-                className="relative mx-auto overflow-hidden rounded-xl border border-gray-200 bg-[#f6f1e8] shadow-sm"
-                style={{
-                  aspectRatio:
-                    heroImage.width && heroImage.height
-                      ? `${heroImage.width} / ${heroImage.height}`
-                      : "4 / 3",
-                  maxHeight: "85vh",
-                  maxWidth: "100%",
-                }}
-              >
-                <ProjectPhotoGrid
-                  images={images}
-                  projectTitle={publicTitle}
-                  projectService={linkedProject.serviceLabel ?? null}
-                  projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
-                  renderMode="hero"
-                />
-              </div>
+              {/* Sprint 21.32: render at the image's natural size — no
+                  reserved aspect-ratio box. iPhone photos often ship with
+                  DB width/height that don't match the post-rotation
+                  dimensions, so the old reserved frame left a tan band
+                  around portraits. The image now defines its own shape;
+                  85vh cap keeps monster portraits from owning the whole
+                  viewport. */}
+              <ProjectPhotoGrid
+                images={images}
+                projectTitle={publicTitle}
+                projectService={linkedProject.serviceLabel ?? null}
+                projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
+                renderMode="hero"
+              />
               {heroImage.caption ? (
                 <figcaption className="mt-3 max-w-3xl text-sm leading-6 text-gray-mid">
                   {heroImage.caption}
@@ -621,25 +612,14 @@ export default async function ProjectDetailPage({ params }: Props) {
           <figure className="mt-8">
             {/* Sprint 21.16: natural aspect ratio instead of a fixed 480px
                 height which cropped portraits. */}
-            <div
-              className="relative mx-auto overflow-hidden rounded-xl border border-gray-200 shadow-sm"
-              style={{
-                aspectRatio:
-                  heroImage.width && heroImage.height
-                    ? `${heroImage.width} / ${heroImage.height}`
-                    : "4 / 3",
-                maxHeight: "85vh",
-                maxWidth: "100%",
-              }}
-            >
-              <ProjectPhotoGrid
-                images={images}
-                projectTitle={project.title}
-                projectService={serviceLabel}
-                projectArea={project.location.cityLabel}
-                renderMode="hero"
-              />
-            </div>
+            {/* Sprint 21.32 — natural-size, no reserved frame */}
+            <ProjectPhotoGrid
+              images={images}
+              projectTitle={project.title}
+              projectService={serviceLabel}
+              projectArea={project.location.cityLabel}
+              renderMode="hero"
+            />
             {heroImage.caption ? (
               <figcaption className="mt-3 max-w-3xl text-sm leading-6 text-gray-mid">
                 {heroImage.caption}

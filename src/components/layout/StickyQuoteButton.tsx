@@ -34,13 +34,17 @@ export default function StickyQuoteButton() {
 
   return (
     <>
-      {/* Keep the fixed bar from burying the footer on mobile. */}
+      {/* Keep the fixed bar from burying the footer on mobile, and
+          hide it entirely while a lightbox is open full-screen. */}
       <style>{`
         @media (max-width: 1023px) {
           body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+          body[data-lightbox-open="1"] [data-sticky-quote-btn] { display: none; }
+          body[data-lightbox-open="1"] { padding-bottom: 0; }
         }
       `}</style>
       <div
+        data-sticky-quote-btn
         className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white/95 px-4 pt-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] backdrop-blur-sm lg:hidden"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)" }}
       >

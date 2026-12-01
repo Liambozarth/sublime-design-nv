@@ -148,6 +148,18 @@ export default function PhotoLightbox({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, goPrev, goNext, onClose]);
 
+  // Flag the body while the lightbox is open so the sticky mobile
+  // "Get Quote" button (and anything else that wants to) can hide.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isOpen) {
+      document.body.dataset.lightboxOpen = "1";
+      return () => {
+        delete document.body.dataset.lightboxOpen;
+      };
+    }
+  }, [isOpen]);
+
   // ── Focus management ───────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen) return;

@@ -144,11 +144,48 @@ export default function ProjectPhotoGrid({
   // Hero: render only images[0]; lightbox opens on it (index 0) but still has
   // the full items array so user can swipe to the rest.
   if (renderMode === "hero") {
+    const asset = images[0];
+    const src =
+      asset.resourceType === "video"
+        ? videoPosterUrl(asset.secureUrl)
+        : asset.secureUrl || asset.imageUrl || "";
+    const isVideo = asset.resourceType === "video";
     return (
       <>
-        <TileButton onOpen={(trigger) => openAt(0, trigger)} alt={images[0].alt}>
-          <ThumbnailImage asset={images[0]} sizes="100vw" />
-        </TileButton>
+        {/* Sprint 21.32 — natural-size hero.
+            No reserved aspect-ratio frame → no tan padding around
+            portraits. Image defines its own shape; 85vh cap keeps it
+            from eating the whole viewport. */}
+        <button
+          type="button"
+          onClick={(e) => openAt(0, e.currentTarget)}
+          aria-label={`Open ${asset.alt} in photo viewer`}
+          className="group mx-auto block w-fit max-w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-red focus-visible:ring-offset-2"
+        >
+          <div className="relative overflow-hidden rounded-xl border border-gray-200 shadow-sm transition-transform duration-500 group-hover:scale-[1.01]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={asset.alt}
+              className="block max-h-[85vh] w-auto max-w-full"
+            />
+            {isVideo ? (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/55 text-white shadow-md backdrop-blur-sm">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="26"
+                    height="26"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </button>
         <PhotoLightbox
           items={lightboxItems}
           activeIndex={activeIndex}

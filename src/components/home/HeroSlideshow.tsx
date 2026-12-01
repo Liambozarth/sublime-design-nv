@@ -15,95 +15,139 @@ interface HeroSlideshowProps {
 }
 
 const SLIDE_DURATION = 8000;
+const FADE_MS = 700;
 
 /**
- * Hero slideshow with a poster always rendered behind the video so
- * mobile browsers that refuse to autoplay (iOS Safari cycling through
- * clips, low-power mode, etc) never show a black screen — the first
- * frame of the video is always visible.
+ * Hero slideshow — poster + video, done the iOS-correct way.
  *
- * Sprint 21.13: fixed the "black screen after first video" bug by
- *   - Not calling videoRef.load() + .play() manually. React remounts
- *     the <video> on key change and uses autoPlay naturally.
- *   - Rendering a poster <img> underneath the <video> always.
- *   - Adding onError + onStalled handlers that advance the slide
- *     instead of sticking on a dead clip.
- *   - Expanded video extension list (m4v, mkv, hevc) in the poster
- *     URL builder so Cloudinary serves a real frame.
+ * Why this is complicated and why we get it right:
+ *   iOS Safari is aggressive about killing autoplay videos. The prior
+ *   versions remounted a <video> per slide, which means a new decoder
+ *   per slide change; iOS runs out of decoders, next slide goes black.
+ *   They also used onError/onStalled to advance — so a single stall
+ *   cascaded to a black hero and never recovered.
+ *
+ * Firm permanent fix (Sprint 21.32):
+ *   1. Every slide ALWAYS renders its poster frame as an <img>. Poster
+ *      is painted first, visible immediately, never removed.
+ *   2. Only the ACTIVE slide — and only if it's a video — mounts a
+ *      <video> element. Non-active videos are not in the DOM, so iOS
+ *      never has more than one active decoder.
+ *   3. The video layers on top of the poster via `opacity`. It starts
+ *      at 0. onPlaying flips it to 1. If the video stalls, errors,
+ *      pauses, or just never fires onPlaying, opacity stays 0 — the
+ *      viewer keeps seeing the poster. No black state possible.
+ *   4. Slide auto-advances on a timer (not on onEnded) so a failed
+ *      clip does not freeze the slideshow.
  */
+
+function posterFor(slide: Slide): string {
+  if (slide.mediaType === "video") {
+    return videoPosterUrl(slide.url, "so_auto,f_jpg,q_auto,w_1600");
+  }
+  return slide.url;
+}
+
+function VideoLayer({ slide }: { slide: Slide }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    // Explicit play; some iOS modes won't honor the autoplay attribute
+    // until you call play() in response to React mounting the element.
+    const p = v.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        // Autoplay blocked (low-power mode, Data Saver, etc). Poster
+        // stays visible underneath — that's the whole design.
+      });
+    }
+    return () => {
+      try {
+        v.pause();
+      } catch {
+        /* noop */
+      }
+    };
+  }, [slide.id]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={slide.url}
+      poster={posterFor(slide)}
+      className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+      style={{ opacity: playing ? 1 : 0 }}
+      muted
+      autoPlay
+      loop
+      playsInline
+      preload="metadata"
+      onPlaying={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+      onError={() => setPlaying(false)}
+      onStalled={() => setPlaying(false)}
+      onWaiting={() => setPlaying(false)}
+    />
+  );
+}
 
 export default function HeroSlideshow({ slides }: HeroSlideshowProps) {
   const [current, setCurrent] = useState(0);
-  const [transitioning, setTransitioning] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const goToNext = () => {
-    if (slides.length <= 1) return;
-    setTransitioning(true);
-    setTimeout(() => {
-      setCurrent((prev) => (prev + 1) % slides.length);
-      setTransitioning(false);
-    }, 600);
-  };
-
-  // Auto-advance on a timer so the slideshow keeps moving even when a
-  // video fails to play (onEnded never fires in that case).
+  // Timer-driven advance. Deliberately NOT advance on video error/stall —
+  // that cascaded to a black hero. Poster covers any failure.
   useEffect(() => {
-    timerRef.current = setTimeout(goToNext, SLIDE_DURATION);
+    if (slides.length <= 1) return;
+    timerRef.current = setTimeout(() => {
+      setCurrent((prev) => (prev + 1) % slides.length);
+    }, SLIDE_DURATION);
     return () => clearTimeout(timerRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, slides.length]);
 
-  const slide = slides[current];
-  const isVideo = slide.mediaType === "video";
-  const posterSrc = isVideo ? videoPosterUrl(slide.url) : null;
+  // Warm the next slide's poster so the crossfade has no blank frame.
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const next = slides[(current + 1) % slides.length];
+    const img = new window.Image();
+    img.src = posterFor(next);
+  }, [current, slides]);
+
+  const activeSlide = slides[current];
+  const isActiveVideo = activeSlide?.mediaType === "video";
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-charcoal">
-      {/* Media layer */}
-      <div
-        className="absolute inset-0 transition-opacity duration-[600ms]"
-        style={{ opacity: transitioning ? 0 : 1 }}
-      >
-        {isVideo ? (
-          <>
-            {/* Always-visible poster underneath. If the video fails to
-                autoplay or loads too slowly, the viewer still sees the
-                first frame — never a black screen. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={`poster-${slide.id}`}
-              src={posterSrc ?? ""}
-              alt={slide.alt ?? ""}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <video
-              key={slide.id}
-              src={slide.url}
-              poster={posterSrc ?? undefined}
-              className="absolute inset-0 h-full w-full object-cover"
-              autoPlay
-              muted
-              loop={slides.length === 1}
-              playsInline
-              preload="metadata"
-              onEnded={slides.length > 1 ? goToNext : undefined}
-              onError={slides.length > 1 ? goToNext : undefined}
-              onStalled={slides.length > 1 ? goToNext : undefined}
-            />
-          </>
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={slide.id}
-            src={slide.url}
-            alt={slide.alt ?? "Sublime Design NV"}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-      </div>
+      {/* Poster stack: every slide rendered as a still, crossfaded
+          by opacity. Posters are never torn down, so the active one
+          is always already painted when the video layer tries to play. */}
+      {slides.map((slide, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={slide.id}
+          src={posterFor(slide)}
+          alt={slide.alt ?? ""}
+          className="absolute inset-0 h-full w-full object-cover transition-opacity"
+          style={{
+            opacity: i === current ? 1 : 0,
+            transitionDuration: `${FADE_MS}ms`,
+          }}
+          loading={i === 0 ? "eager" : "lazy"}
+          fetchPriority={i === 0 ? "high" : "auto"}
+        />
+      ))}
 
-      {/* Dot indicators — only show if 2+ slides */}
+      {/* Video layer — ONE decoder at a time, keyed by slide so it
+          remounts cleanly when we move to a new video slide. Non-video
+          slides don't render a video element at all. */}
+      {isActiveVideo && activeSlide ? (
+        <VideoLayer key={activeSlide.id} slide={activeSlide} />
+      ) : null}
+
+      {/* Dot indicators */}
       {slides.length > 1 && (
         <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-2">
           {slides.map((_, i) => (

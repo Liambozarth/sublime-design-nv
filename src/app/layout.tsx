@@ -3,7 +3,6 @@ import { Bebas_Neue, Montserrat, Raleway } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
 import Navbar from "@/components/layout/Navbar";
-import BuildDebugBadge from "@/components/layout/BuildDebugBadge";
 import Footer from "@/components/layout/Footer";
 import StickyQuoteButton from "@/components/layout/StickyQuoteButton";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
@@ -92,7 +91,6 @@ export default async function RootLayout({
         {gaMeasurementId && <GoogleAnalytics measurementId={gaMeasurementId} />}
         {!isStandalone && <Navbar isAdmin={isAdmin} />}
         {children}
-        {!isStandalone && <BuildDebugBadge />}
         {!isStandalone && <Footer />}
         {!isStandalone && <StickyQuoteButton />}
         <Script src="https://upload-widget.cloudinary.com/global/all.js" strategy="lazyOnload" />
