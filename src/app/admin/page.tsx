@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { getLeadSummary, listLeads } from "@/lib/leads";
 import {
   listAdminProjects,
@@ -13,16 +14,30 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   await requireAdmin("/admin");
 
-  const [uploadBatches, unlinkedPhotos, projects, leadSummary, recentLeads] = await Promise.all([
-    listUploadBatchSummaries({ uploadedSince: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }),
-    listRenderableOrphanAssets({
-      linked: false,
-      uploadedSince: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
-    }),
-    listAdminProjects(),
-    getLeadSummary(),
-    listLeads({ status: "ACTIVE", take: 5 }),
-  ]);
+  const [uploadBatches, unlinkedPhotos, projects, leadSummary, recentLeads, pendingReview, latestPendingBatch] =
+    await Promise.all([
+      listUploadBatchSummaries({ uploadedSince: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }),
+      listRenderableOrphanAssets({
+        linked: false,
+        uploadedSince: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+      }),
+      listAdminProjects(),
+      getLeadSummary(),
+      listLeads({ status: "ACTIVE", take: 5 }),
+      // Sprint 21.18: photos sitting in review, unpublished, waiting for
+      // Project assignment — the state Brandon kept losing track of.
+      db.asset.count({
+        where: { reviewStatus: "PENDING", published: false },
+      }).catch(() => 0),
+      // Most recent batch with pending siblings, for the one-tap Batch Publish link.
+      db.asset
+        .findFirst({
+          where: { reviewStatus: "PENDING", published: false, uploadBatchId: { not: null } },
+          orderBy: { createdAt: "desc" },
+          select: { uploadBatchId: true },
+        })
+        .catch(() => null),
+    ]);
 
   const draftProjects = projects.filter((project) => project.status === "DRAFT").length;
   const readyProjects = projects.filter((project) => project.status === "READY").length;
@@ -59,17 +74,73 @@ export default async function AdminPage() {
           Choose the task you need right now, then jump into a focused workspace.
         </p>
 
+        {/* Sprint 21.18: Pending-review banner. Makes PENDING photos
+            impossible to miss — they're not lost, just waiting to be
+            turned into a Project. */}
+        {pendingReview > 0 ? (
+          <div className="mb-4 overflow-hidden rounded-xl border-2 border-red bg-red p-4 text-white shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-ui text-base font-bold">
+                  ⚡ {pendingReview} photo{pendingReview === 1 ? "" : "s"} waiting in review
+                </p>
+                <p className="mt-1 font-ui text-sm text-white/90">
+                  {pendingReview === 1
+                    ? "One photo is uploaded but not yet published or assigned to a project."
+                    : `${pendingReview} photos are uploaded but not yet published or assigned to a project.`}
+                  {" "}They&apos;re safe — just need to be turned into Projects to show on the site.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {latestPendingBatch?.uploadBatchId ? (
+                  <Link
+                    href={`/admin/batches/${latestPendingBatch.uploadBatchId}/publish`}
+                    className="font-ui inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-red shadow transition hover:bg-cream"
+                  >
+                    ★ Publish latest batch →
+                  </Link>
+                ) : null}
+                <Link
+                  href="/admin/review"
+                  className="font-ui inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/50 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+                >
+                  Open Review Queue
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <div className="grid gap-3 md:grid-cols-4">
           <div className="rounded-xl border border-gray-warm bg-white px-4 py-3 shadow-sm">
             <p className="font-ui text-xs uppercase tracking-[0.18em] text-gray-mid">Recent upload batches</p>
             <p className="mt-2 text-3xl text-charcoal">{uploadBatches.length}</p>
             <p className="mt-1 text-sm text-gray-mid">Last 7 days</p>
           </div>
-          <div className="rounded-xl border border-gray-warm bg-white px-4 py-3 shadow-sm">
-            <p className="font-ui text-xs uppercase tracking-[0.18em] text-gray-mid">Unlinked photos</p>
-            <p className="mt-2 text-3xl text-charcoal">{unlinkedPhotos.length}</p>
-            <p className="mt-1 text-sm text-gray-mid">Need project linkage</p>
-          </div>
+          <Link
+            href="/admin/review"
+            className={`block rounded-xl border px-4 py-3 shadow-sm transition ${
+              pendingReview > 0
+                ? "border-red/40 bg-red/5 hover:border-red"
+                : "border-gray-warm bg-white hover:border-red"
+            }`}
+          >
+            <p className="font-ui text-xs uppercase tracking-[0.18em] text-gray-mid">
+              Photos in Review
+            </p>
+            <p
+              className={`mt-2 text-3xl ${
+                pendingReview > 0 ? "font-bold text-red" : "text-charcoal"
+              }`}
+            >
+              {pendingReview}
+            </p>
+            <p className="mt-1 text-sm text-gray-mid">
+              {pendingReview === 0
+                ? "Nothing waiting."
+                : `${unlinkedPhotos.length} unlinked overall · Tap to review →`}
+            </p>
+          </Link>
           <div className="rounded-xl border border-gray-warm bg-white px-4 py-3 shadow-sm">
             <p className="font-ui text-xs uppercase tracking-[0.18em] text-gray-mid">Projects</p>
             <p className="mt-2 text-3xl text-charcoal">{projects.length}</p>
