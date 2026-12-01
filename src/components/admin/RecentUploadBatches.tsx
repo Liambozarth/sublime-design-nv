@@ -494,12 +494,19 @@ export default function RecentUploadBatches({
 
                   {/* Actions */}
                   <div className="flex flex-shrink-0 flex-col gap-1.5">
+                    {/* Sprint 21.6 — batch publish wizard with AI cover pick */}
+                    <a
+                      href={`/admin/batches/${batch.uploadBatchId}/publish`}
+                      className="whitespace-nowrap rounded-sm bg-red px-3 py-1.5 text-center font-ui text-xs font-semibold text-white"
+                    >
+                      ★ Publish as Project
+                    </a>
                     <button
                       type="button"
                       onClick={() => startCreateProject(batch)}
-                      className="whitespace-nowrap rounded-sm bg-red px-3 py-1.5 font-ui text-xs font-semibold text-white"
+                      className="whitespace-nowrap rounded-sm border border-gray-300 bg-white px-3 py-1.5 font-ui text-xs font-semibold text-charcoal hover:border-red hover:text-red"
                     >
-                      Create Project
+                      Create Project (manual)
                     </button>
                     <button
                       type="button"
