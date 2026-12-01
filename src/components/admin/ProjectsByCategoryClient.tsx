@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Star, ChevronDown, ChevronRight } from "lucide-react";
+import { Search, Star, ChevronDown, ChevronRight, RefreshCw, Loader2 } from "lucide-react";
 
 type ProjectAsset = {
   id: string;
@@ -49,6 +49,47 @@ export default function ProjectsByCategoryClient({ groups }: { groups: Group[] }
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [bulkSyncing, setBulkSyncing] = useState(false);
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
+
+  async function runBulkSync() {
+    if (
+      !window.confirm(
+        "This rewrites every linked photo on every Project so their service, area, and location match the Project's. Fixes 'category page can't find my project' bugs. Runs ONCE, takes about a minute for a few dozen projects. Continue?",
+      )
+    )
+      return;
+    setBulkSyncing(true);
+    setBulkResult(null);
+    try {
+      const res = await fetch("/api/admin/projects/sync-all-asset-tags", {
+        method: "POST",
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        totalProjectsScanned?: number;
+        totalProjectsUpdated?: number;
+        totalAssetsUpdated?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setBulkResult(data.error || `HTTP ${res.status}`);
+      } else {
+        setBulkResult(
+          `Done. Synced ${data.totalAssetsUpdated ?? 0} photo${
+            data.totalAssetsUpdated === 1 ? "" : "s"
+          } across ${data.totalProjectsUpdated ?? 0} project${
+            data.totalProjectsUpdated === 1 ? "" : "s"
+          }. Refresh /categories pages to verify.`,
+        );
+        router.refresh();
+      }
+    } catch (err) {
+      setBulkResult(err instanceof Error ? err.message : "Bulk sync failed");
+    } finally {
+      setBulkSyncing(false);
+    }
+  }
 
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -90,6 +131,48 @@ export default function ProjectsByCategoryClient({ groups }: { groups: Group[] }
 
   return (
     <div className="mt-6">
+      {/* Sprint 21.23: bulk sync button + result banner */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy/30 bg-navy/5 p-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-charcoal">
+            One-shot repair for &quot;my project isn&apos;t on /categories&quot; bugs
+          </p>
+          <p className="mt-0.5 text-xs text-gray-mid">
+            Rewrites every linked photo&apos;s service, area, and location to match each Project. Safe
+            to run any time — idempotent.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void runBulkSync()}
+          disabled={bulkSyncing}
+          className="inline-flex items-center gap-2 rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+        >
+          {bulkSyncing ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Syncing all projects...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-3.5 w-3.5" />
+              ↻ Sync all projects now
+            </>
+          )}
+        </button>
+      </div>
+      {bulkResult && (
+        <div
+          className={`mb-4 rounded-lg p-3 text-sm ${
+            bulkResult.startsWith("Done.")
+              ? "bg-green-50 text-green-800"
+              : "border border-red/30 bg-red/5 text-red"
+          }`}
+        >
+          {bulkResult}
+        </div>
+      )}
+
       {/* Search bar */}
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-mid" />
