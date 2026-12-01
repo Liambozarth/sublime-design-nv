@@ -21,7 +21,6 @@ import type { ProjectImageAsset } from "@/lib/portfolio.server";
 import {
   getProjectExcerpt,
   getPublicProjectDescription,
-  getPublicProjectEyebrow,
   getPublicProjectTitle,
   getProjectQuoteHref,
   getProjectRecordBySlug,
@@ -218,7 +217,6 @@ export default async function ProjectDetailPage({ params }: Props) {
   if (linkedProject && linkedProject.published && linkedProject.diagnosis === "renderable_project") {
     const publicTitle = getPublicProjectTitle(linkedProject);
     const publicDescription = getPublicProjectDescription(linkedProject);
-    const publicEyebrow = getPublicProjectEyebrow(linkedProject);
     const images: ProjectImageAsset[] = linkedProject.assets
       .filter((asset) => asset.published && (
         (asset.renderable && asset.imageUrl) ||
@@ -268,6 +266,11 @@ export default async function ProjectDetailPage({ params }: Props) {
           images={images}
         />
 
+        {/* Sprint 21.33 — photo-first layout. Breadcrumb + title +
+            picture, then more pictures. All the meta (service, area,
+            image count, CTAs, related links) moved to the bottom per
+            Brandon's call: "focus on the pictures and the description.
+            All that pill stuff goes at the very bottom." */}
         <section className="mx-auto max-w-7xl px-4 md:px-8">
           <BreadcrumbTrail
             crumbs={[
@@ -276,74 +279,10 @@ export default async function ProjectDetailPage({ params }: Props) {
               { label: publicTitle, href: `/projects/${linkedProject.slug}` },
             ]}
           />
-          <p className="font-ui text-sm uppercase tracking-[0.18em] text-red">Featured Work</p>
-          {publicEyebrow ? (
-            <p className="mt-3 font-ui text-xs uppercase tracking-[0.18em] text-red">
-              {publicEyebrow}
-            </p>
-          ) : null}
-          <h1 className="mt-3 text-4xl text-charcoal md:text-5xl">{publicTitle}</h1>
-          <p className="mt-3 max-w-3xl text-base text-gray-mid">{summaryCopy}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {linkedProject.featured ? (
-              <span className="rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red">
-                Featured Project
-              </span>
-            ) : null}
-            {linkedProject.serviceLabel ? (
-              <span className="rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-charcoal">
-                {linkedProject.serviceLabel}
-              </span>
-            ) : null}
-            {/* Sprint 21.14: location chips + completion date hidden from
-                the public eyebrow row. Area is still shown only if the
-                project has one explicitly set, since neighborhood (not
-                street address) is helpful for discovery. */}
-            {linkedProject.areaLabel ? (
-              <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
-                {linkedProject.areaLabel}
-              </span>
-            ) : null}
-            <span className="rounded-full border border-red/20 bg-red/5 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red">
-              {linkedProject.assetCount} image{linkedProject.assetCount === 1 ? "" : "s"}
-            </span>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <TrackedLink
-              href={customCta?.href ?? quoteHref}
-              eventName="proof_cta_click"
-              eventParams={{
-                page_type: "project",
-                project_slug: linkedProject.slug,
-                cta_location: "project_primary_cta",
-              }}
-              className="font-ui inline-flex rounded-sm bg-red px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              {customCta?.label ?? "Start Your Project"}
-            </TrackedLink>
-            <TrackedLink
-              href="/projects"
-              eventName="proof_cta_click"
-              eventParams={{
-                page_type: "project",
-                project_slug: linkedProject.slug,
-                cta_location: "project_all_projects_cta",
-              }}
-              className="font-ui inline-flex rounded-sm border border-gray-200 px-5 py-3 text-sm font-semibold text-charcoal transition hover:border-red hover:text-red"
-            >
-              View All Projects
-            </TrackedLink>
-          </div>
+          <h1 className="mt-3 text-3xl text-charcoal md:text-4xl">{publicTitle}</h1>
 
           {heroImage ? (
-            <figure className="mt-8">
-              {/* Sprint 21.32: render at the image's natural size — no
-                  reserved aspect-ratio box. iPhone photos often ship with
-                  DB width/height that don't match the post-rotation
-                  dimensions, so the old reserved frame left a tan band
-                  around portraits. The image now defines its own shape;
-                  85vh cap keeps monster portraits from owning the whole
-                  viewport. */}
+            <figure className="mt-6">
               <ProjectPhotoGrid
                 images={images}
                 projectTitle={publicTitle}
@@ -360,39 +299,22 @@ export default async function ProjectDetailPage({ params }: Props) {
           ) : null}
         </section>
 
-        {/* Sprint 21.14 — Project Details sidebar removed per Brandon's
-            request. Location + completion date were leaking info we
-            don't want public; story is now full-width. */}
-        <section className="mx-auto mt-12 max-w-4xl px-4 md:px-8">
-          <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
-            <p className="font-ui text-xs uppercase tracking-widest text-red">Project Story</p>
-            <p className="mt-4 text-base leading-7 text-charcoal/85">{summaryCopy}</p>
-            <p className="mt-4 text-sm leading-6 text-gray-mid">
-              The gallery below offers a closer look at the finishes, fit, and details that define the completed space.
-            </p>
-          </article>
-        </section>
-
         {images.length > 1 ? (
-          <section className="mx-auto mt-16 max-w-7xl px-4 md:px-8">
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="font-ui text-xs uppercase tracking-widest text-red">Gallery</p>
-                <h2 className="mt-2 text-3xl text-charcoal">Project Gallery</h2>
-              </div>
-              <p className="max-w-xl text-sm text-gray-mid">
-                Tap any photo to open it full-screen — pinch to zoom in, swipe between photos.
-              </p>
-            </div>
-            <div className="mt-6">
-              <ProjectPhotoGrid
-                images={images}
-                projectTitle={publicTitle}
-                projectService={linkedProject.serviceLabel ?? null}
-                projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
-                renderMode="rest"
-              />
-            </div>
+          <section className="mx-auto mt-6 max-w-7xl px-4 md:px-8">
+            <ProjectPhotoGrid
+              images={images}
+              projectTitle={publicTitle}
+              projectService={linkedProject.serviceLabel ?? null}
+              projectArea={linkedProject.areaLabel ?? linkedProject.location ?? null}
+              renderMode="rest"
+            />
+          </section>
+        ) : null}
+
+        {/* Short description, only if it actually says something */}
+        {summaryCopy && summaryCopy.trim().length > 0 ? (
+          <section className="mx-auto mt-10 max-w-4xl px-4 md:px-8">
+            <p className="text-base leading-7 text-charcoal/85">{summaryCopy}</p>
           </section>
         ) : null}
 
@@ -414,7 +336,34 @@ export default async function ProjectDetailPage({ params }: Props) {
           </section>
         ) : null}
 
-        <section className="mx-auto mt-16 max-w-7xl px-4 md:px-8">
+        {/* Sprint 21.33 — project metadata chips moved to the bottom */}
+        <section className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
+          <p className="font-ui text-xs uppercase tracking-widest text-gray-mid">
+            About this project
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {linkedProject.featured ? (
+              <span className="rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red">
+                Featured Project
+              </span>
+            ) : null}
+            {linkedProject.serviceLabel ? (
+              <span className="rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-charcoal">
+                {linkedProject.serviceLabel}
+              </span>
+            ) : null}
+            {linkedProject.areaLabel ? (
+              <span className="rounded-full border border-gray-200 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-gray-mid">
+                {linkedProject.areaLabel}
+              </span>
+            ) : null}
+            <span className="rounded-full border border-red/20 bg-red/5 px-3 py-1 font-ui text-[10px] uppercase tracking-[0.16em] text-red">
+              {linkedProject.assetCount} image{linkedProject.assetCount === 1 ? "" : "s"}
+            </span>
+          </div>
+        </section>
+
+        <section className="mx-auto mt-6 max-w-7xl px-4 md:px-8">
           <div className="rounded-xl border border-gray-200 bg-cream p-6">
             <p className="font-ui text-xs uppercase tracking-widest text-red">Explore Related Pages</p>
             <div className="mt-4 flex flex-wrap gap-3">
