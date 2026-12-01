@@ -61,7 +61,7 @@ function ThumbnailImage({
   if (asset.resourceType === "video") {
     const poster = asset.secureUrl
       .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-      .replace(/\.(mp4|mov|webm)$/, ".jpg");
+      .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
     return (
       <div className="relative h-full w-full">
         {/* Thumbnail image for the tile; the real <video> plays in the lightbox. */}

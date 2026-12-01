@@ -448,7 +448,7 @@ function Filmstrip({
                     "/video/upload/",
                     "/image/upload/c_fill,g_auto,w_120,h_80,q_auto,f_auto/",
                   )
-                  .replace(/\.(mp4|mov|webm)$/i, ".jpg")
+                  .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg")
               : it.secureUrl;
           return (
             <button
@@ -490,7 +490,7 @@ function MediaViewer({
     // Cloudinary auto-generate a jpg thumbnail from the video.
     const posterUrl = item.secureUrl
       .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-      .replace(/\.(mp4|mov|webm)$/i, ".jpg");
+      .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
     return (
       <div className="flex max-h-[90vh] max-w-[95vw] items-center justify-center">
         <video

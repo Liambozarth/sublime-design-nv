@@ -230,7 +230,7 @@ export default function SearchResults({ initialQuery }: { initialQuery: string }
                     <img
                       src={item.secureUrl
                         .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
-                        .replace(/\.(mp4|mov|webm)$/i, ".jpg")}
+                        .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg")}
                       alt={item.alt ?? item.title ?? "Project video"}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"

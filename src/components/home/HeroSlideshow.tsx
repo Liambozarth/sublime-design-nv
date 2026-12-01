@@ -15,10 +15,31 @@ interface HeroSlideshowProps {
 
 const SLIDE_DURATION = 8000;
 
+/**
+ * Hero slideshow with a poster always rendered behind the video so
+ * mobile browsers that refuse to autoplay (iOS Safari cycling through
+ * clips, low-power mode, etc) never show a black screen — the first
+ * frame of the video is always visible.
+ *
+ * Sprint 21.13: fixed the "black screen after first video" bug by
+ *   - Not calling videoRef.load() + .play() manually. React remounts
+ *     the <video> on key change and uses autoPlay naturally.
+ *   - Rendering a poster <img> underneath the <video> always.
+ *   - Adding onError + onStalled handlers that advance the slide
+ *     instead of sticking on a dead clip.
+ *   - Expanded video extension list (m4v, mkv, hevc) in the poster
+ *     URL builder so Cloudinary serves a real frame.
+ */
+
+function videoPosterUrl(videoUrl: string): string {
+  return videoUrl
+    .replace("/video/upload/", "/image/upload/f_auto,q_auto/")
+    .replace(/\.(mp4|mov|webm|m4v|mkv|hevc)$/i, ".jpg");
+}
+
 export default function HeroSlideshow({ slides }: HeroSlideshowProps) {
   const [current, setCurrent] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const goToNext = () => {
@@ -30,47 +51,59 @@ export default function HeroSlideshow({ slides }: HeroSlideshowProps) {
     }, 600);
   };
 
+  // Auto-advance on a timer so the slideshow keeps moving even when a
+  // video fails to play (onEnded never fires in that case).
   useEffect(() => {
     timerRef.current = setTimeout(goToNext, SLIDE_DURATION);
     return () => clearTimeout(timerRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, slides.length]);
 
-  useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.load();
-      videoRef.current.play().catch(() => {});
-    }
-  }, [current]);
-
   const slide = slides[current];
+  const isVideo = slide.mediaType === "video";
+  const posterSrc = isVideo ? videoPosterUrl(slide.url) : null;
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
+    <div className="absolute inset-0 overflow-hidden bg-charcoal">
       {/* Media layer */}
       <div
         className="absolute inset-0 transition-opacity duration-[600ms]"
         style={{ opacity: transitioning ? 0 : 1 }}
       >
-        {slide.mediaType === "video" ? (
-          <video
-            ref={videoRef}
-            key={slide.id}
-            src={slide.url}
-            className="h-full w-full object-cover"
-            autoPlay
-            muted
-            loop={slides.length === 1}
-            playsInline
-            onEnded={slides.length > 1 ? goToNext : undefined}
-          />
+        {isVideo ? (
+          <>
+            {/* Always-visible poster underneath. If the video fails to
+                autoplay or loads too slowly, the viewer still sees the
+                first frame — never a black screen. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              key={`poster-${slide.id}`}
+              src={posterSrc ?? ""}
+              alt={slide.alt ?? ""}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <video
+              key={slide.id}
+              src={slide.url}
+              poster={posterSrc ?? undefined}
+              className="absolute inset-0 h-full w-full object-cover"
+              autoPlay
+              muted
+              loop={slides.length === 1}
+              playsInline
+              preload="metadata"
+              onEnded={slides.length > 1 ? goToNext : undefined}
+              onError={slides.length > 1 ? goToNext : undefined}
+              onStalled={slides.length > 1 ? goToNext : undefined}
+            />
+          </>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={slide.id}
             src={slide.url}
             alt={slide.alt ?? "Sublime Design NV"}
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         )}
       </div>
