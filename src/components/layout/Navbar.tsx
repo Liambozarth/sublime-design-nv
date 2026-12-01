@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Menu, Search, X } from "lucide-react";
+import { ChevronDown, Menu, Phone, Search, X } from "lucide-react";
 import { SITE } from "@/lib/constants";
 import { ACTIVE_SERVICES } from "@/content/services";
 
@@ -171,15 +171,24 @@ export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
           </Link>
         </div>
 
-        <button
-          type="button"
-          className="inline-flex items-center justify-center rounded-sm p-2 text-charcoal lg:hidden"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-1 lg:hidden">
+          <a
+            href={SITE.phoneHref}
+            aria-label={`Call ${SITE.phone}`}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#CC2027] text-white shadow-sm transition-colors hover:bg-[#A01820]"
+          >
+            <Phone className="h-5 w-5" />
+          </a>
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-sm p-2 text-charcoal"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen ? (

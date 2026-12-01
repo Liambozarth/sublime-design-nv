@@ -10,6 +10,7 @@ import FAQSchema from "@/components/seo/FAQSchema";
 import LocalBusinessSchema from "@/components/seo/LocalBusinessSchema";
 import ServiceSchema from "@/components/seo/ServiceSchema";
 import FilterableGallery, { type FilterFacets } from "@/components/gallery/FilterableGallery";
+import ServiceReviewBand from "@/components/public/ServiceReviewBand";
 import { findService, ACTIVE_SERVICES } from "@/content/services";
 import { getProjectsByService } from "@/content/projects";
 import { getServiceContentAuditRowBySlug } from "@/lib/contentAudit.server";
@@ -216,6 +217,9 @@ export default async function ServiceDetailPage({ params }: Props) {
           </Link>
         </div>
       </section>
+
+      {/* Sprint 21.31 — social proof above the fold */}
+      <ServiceReviewBand serviceSlug={service.slug} />
 
       <section id="service-proof" className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
         <div className="flex items-end justify-between gap-4">

@@ -10,7 +10,8 @@ export type LeadSourceType =
   | "area-card"
   | "service-page"
   | "service-card"
-  | "direct-quote";
+  | "direct-quote"
+  | "sticky-mobile-cta";
 
 export type LeadQuoteContext = {
   sourceType: LeadSourceType;
@@ -68,6 +69,7 @@ function sanitizeSourceType(value?: string | null): LeadSourceType | null {
       "service-page",
       "service-card",
       "direct-quote",
+      "sticky-mobile-cta",
     ] as const
   ).includes(normalized as LeadSourceType)
     ? (normalized as LeadSourceType)
