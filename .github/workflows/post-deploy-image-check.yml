@@ -1,0 +1,52 @@
+name: Post-deploy image check
+
+# Fail loudly whenever a push to main leaves broken <img> URLs in prod.
+# Waits for Vercel to finish deploying this commit (detected by the
+# NEXT_PUBLIC_BUILD_SHA badge in the footer), then HEADs every image
+# on key public pages.
+#
+# Sprint 21.29.
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  image-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Wait for Vercel to publish this commit
+        env:
+          PROD_URL: https://www.sublimedesignnv.com
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          echo "Waiting for $PROD_URL to show commit $SHORT_SHA ..."
+          for i in $(seq 1 60); do
+            HTML=$(curl -sfL "$PROD_URL" || true)
+            # The footer badge renders the short SHA, case-insensitive.
+            if printf "%s" "$HTML" | grep -qi "$SHORT_SHA"; then
+              echo "✓ Live site is on $SHORT_SHA"
+              exit 0
+            fi
+            echo "  attempt $i: not yet, sleeping 10s"
+            sleep 10
+          done
+          echo "✖ Timed out waiting for Vercel to publish $SHORT_SHA"
+          exit 1
+
+      - name: HEAD every image on key pages
+        run: |
+          node scripts/check-public-images.mjs \
+            https://www.sublimedesignnv.com \
+            https://www.sublimedesignnv.com/services/floating-shelves \
+            https://www.sublimedesignnv.com/services/barn-doors \
+            https://www.sublimedesignnv.com/gallery
