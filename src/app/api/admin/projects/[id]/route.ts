@@ -6,6 +6,76 @@ import { db } from "@/lib/db";
 import { updateProjectRecord } from "@/lib/projectRecords.server";
 import { isServiceTagSlug } from "@/lib/serviceTags";
 
+/**
+ * GET /api/admin/projects/[id]
+ *   Full project record with its linked assets, in position order.
+ *   Used by the project editor at /admin/projects/[id]/edit.
+ *
+ * Sprint 21.8.
+ */
+export async function GET(
+  _request: NextRequest,
+  context: { params: { id: string } },
+) {
+  if (!(await requireAdminApiSession())) return unauthorizedResponse();
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { ok: false, error: "DATABASE_URL is not configured." },
+      { status: 503 },
+    );
+  }
+
+  const project = await db.project.findUnique({
+    where: { id: context.params.id },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      serviceSlug: true,
+      areaSlug: true,
+      location: true,
+      status: true,
+      published: true,
+      coverAssetId: true,
+      updatedAt: true,
+      assets: {
+        orderBy: { position: "asc" },
+        select: {
+          position: true,
+          asset: {
+            select: {
+              id: true,
+              publicId: true,
+              secureUrl: true,
+              kind: true,
+              alt: true,
+              title: true,
+              width: true,
+              height: true,
+              primaryServiceSlug: true,
+              areaSlug: true,
+              categoryHeroSlug: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!project) {
+    return NextResponse.json({ ok: false, error: "Project not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    project: {
+      ...project,
+      assets: project.assets.map((a) => ({ ...a.asset, position: a.position })),
+    },
+  });
+}
+
 type UpdateProjectBody = {
   title?: string;
   slug?: string;

@@ -263,9 +263,16 @@ function ProjectRow({
             </div>
             <div className="flex-shrink-0 space-x-2 text-xs">
               <Link
+                href={`/admin/projects/${project.id}/edit`}
+                className="font-semibold text-red hover:underline"
+              >
+                Edit
+              </Link>
+              <span className="text-gray-300">·</span>
+              <Link
                 href={`/projects/${project.slug}`}
                 target="_blank"
-                className="text-red hover:underline"
+                className="text-gray-mid hover:text-red hover:underline"
               >
                 View ↗
               </Link>
