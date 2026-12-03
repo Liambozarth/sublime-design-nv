@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileText,
-  Film,
   FolderOpen,
   LayoutDashboard,
   Layers,
@@ -19,41 +18,39 @@ import {
   Newspaper,
   Settings,
   Share2,
-  Star,
   User,
-  Users,
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/_actions";
 import InstallAppButton from "@/components/admin/InstallAppButton";
 
-// Sprint 21.27 — three primary links, everything else collapsed under "More".
+// Sprint 21.35 — Primary: Dashboard, Leads, Projects, Inbox.
+// "Inbox" is the combined tabbed page that replaces the four separate
+// review/intake/media inboxes.
 const PRIMARY_LINKS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/leads", label: "Leads", icon: FileText },
   { href: "/admin/projects-by-category", label: "Projects", icon: FolderOpen },
+  { href: "/admin/inbox", label: "Inbox", icon: ClipboardCheck, badgeKind: "inboxTotal" as const },
 ] as const;
 
 type MoreLink = {
   href: string;
   label: string;
   icon: React.ElementType;
-  badgeKind?: "pendingReview" | "pendingClientReview";
+  badgeKind?: "pendingReview" | "pendingClientReview" | "inboxTotal";
 };
 
 const MORE_LINKS: ReadonlyArray<MoreLink> = [
-  { href: "/admin/review", label: "Photo Review", icon: ClipboardCheck, badgeKind: "pendingReview" },
-  { href: "/admin/reviews", label: "Client Reviews", icon: Star, badgeKind: "pendingClientReview" },
-  { href: "/dashboard/leads", label: "Client Intakes", icon: Users },
-  { href: "/admin/media", label: "Media Manager", icon: Film },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
   { href: "/admin/materials", label: "Materials", icon: Layers },
   { href: "/admin/map", label: "Photo Map", icon: MapIcon },
   { href: "/admin/social", label: "Social Queue", icon: Share2 },
-  { href: "/admin/shooting-checklist", label: "Shooting Checklist", icon: Camera },
-  { href: "/admin/site-health", label: "Site Health", icon: Activity },
+  // Settings cluster — moved here per Brandon's request to consolidate.
   { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/admin/profile", label: "Profile", icon: User },
+  { href: "/admin/site-health", label: "Site Health", icon: Activity },
+  { href: "/admin/shooting-checklist", label: "Shooting Checklist", icon: Camera },
 ];
 
 function NavLink({
@@ -183,6 +180,11 @@ export default function AdminSidebar() {
               label={link.label}
               icon={link.icon}
               active={isActive(link.href, "exact" in link ? link.exact : undefined)}
+              badge={
+                "badgeKind" in link && link.badgeKind === "inboxTotal"
+                  ? combinedPending
+                  : undefined
+              }
               onClick={() => setMobileOpen(false)}
             />
           ))}
@@ -199,11 +201,6 @@ export default function AdminSidebar() {
               className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "" : "-rotate-90"}`}
             />
             <span>More</span>
-            {!moreOpen && combinedPending > 0 ? (
-              <span className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red px-1 font-ui text-[10px] font-bold text-white">
-                {combinedPending}
-              </span>
-            ) : null}
           </button>
           {moreOpen ? (
             <div className="mt-1 space-y-0.5">

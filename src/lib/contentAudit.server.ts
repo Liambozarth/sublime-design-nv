@@ -234,11 +234,49 @@ export async function getServiceContentAuditRows(): Promise<ServiceContentAuditR
     SERVICE_LIST.map(async (service) => {
       const repoCount = getRepoImageCount(service.slug);
       const seedCount = getSeedImageCount(service.slug);
-      const cloudinaryAssets = await listAssetsByServiceTag(service.slug, 50).catch(() => []);
-      const cloudinaryCount = cloudinaryAssets.length;
+
+      // Sprint 21.35 — Count from the SAME tables that drive the public
+      // pages, not Cloudinary-by-tag or the static PROJECT_LIST. This
+      // was the "every service says 0 photos / 0 projects" bug.
+      const [dbAssetCount, dbPublishedProjectCount, staticListProjectCount] =
+        await Promise.all([
+          db.asset
+            .count({
+              where: {
+                primaryServiceSlug: service.slug,
+                published: true,
+                reviewStatus: "APPROVED",
+              },
+            })
+            .catch(() => 0),
+          db.project
+            .count({
+              where: {
+                serviceSlug: service.slug,
+                published: true,
+              },
+            })
+            .catch(() => 0),
+          Promise.resolve(
+            PROJECT_LIST.filter((p) => p.serviceSlug === service.slug).length,
+          ),
+        ]);
+
+      // Cloudinary tag-based count stays as a secondary signal — but no
+      // longer the primary one. The DB count is authoritative.
+      const cloudinaryAssets = await listAssetsByServiceTag(service.slug, 50).catch(
+        () => [],
+      );
+      const cloudinaryCount = dbAssetCount || cloudinaryAssets.length;
       const targetImageCount = getContentTarget(service.slug);
       const actualImageCount =
-        cloudinaryCount > 0 ? cloudinaryCount : seedCount > 0 ? seedCount : 0;
+        dbAssetCount > 0
+          ? dbAssetCount
+          : cloudinaryAssets.length > 0
+            ? cloudinaryAssets.length
+            : seedCount > 0
+              ? seedCount
+              : 0;
       const completionPercentage = getContentCompletion(
         actualImageCount,
         targetImageCount,
@@ -247,16 +285,20 @@ export async function getServiceContentAuditRows(): Promise<ServiceContentAuditR
         actualImageCount,
         targetImageCount,
       );
-      const hasFeaturedImage = cloudinaryAssets.some((asset) => isFeaturedAsset(asset));
-      // DB isHero is authoritative; fall back to any-content check for readiness scoring
+      const hasFeaturedImage =
+        dbAssetCount > 0 || cloudinaryAssets.some((asset) => isFeaturedAsset(asset));
       const hasHeroCandidate =
         heroServiceSlugs.has(service.slug) ||
         hasFeaturedImage ||
-        cloudinaryCount > 0 ||
+        dbAssetCount > 0 ||
+        cloudinaryAssets.length > 0 ||
         seedCount > 0;
-      const linkedProjectCount = PROJECT_LIST.filter(
-        (project) => project.serviceSlug === service.slug,
-      ).length;
+      // Projects: DB-published first, fall back to static list so services
+      // that haven't been linked to DB projects yet don't look empty.
+      const linkedProjectCount =
+        dbPublishedProjectCount > 0
+          ? dbPublishedProjectCount
+          : staticListProjectCount;
       const linkedReviewCount =
         getReviewsByService(service.slug).length + getTestimonialsByService(service.slug).length;
       const linkedAreaCoverageCount = ACTIVE_AREAS.filter((area) =>
