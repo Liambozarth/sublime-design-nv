@@ -637,3 +637,70 @@ model MaterialService {
 
   @@unique([materialId, serviceId])
 }
+
+// -----------------------------------------------------------------------
+// Client reviews (Sprint 21.34)
+// Invite-only: Brandon or Tyler generate a per-recipient invite token,
+// text/email the link, client opens it and submits name + city + rating +
+// body + up to 6 photos. Review enters PENDING, admin approves, review
+// appears on /reviews and feeds the ServiceReviewBand on service pages.
+// -----------------------------------------------------------------------
+
+model ReviewInvite {
+  id             String         @id @default(cuid())
+  token          String         @unique // 32-char URL-safe, generated server-side
+  createdAt      DateTime       @default(now())
+  expiresAt      DateTime // default 60 days from creation
+  usedAt         DateTime? // nulled until the client submits
+  createdByEmail String? // admin who generated the invite
+  recipientLabel String? // "John S. — Henderson barn door job" — admin-facing only
+  recipientPhone String? // optional, for admin reference
+  recipientEmail String? // optional, for admin reference
+  serviceSlug    String? // seeded into the form
+  projectSlug    String? // links the review to a specific project when known
+  clientReview   ClientReview? // one invite → at most one review
+
+  @@index([createdAt])
+}
+
+model ClientReview {
+  id             String              @id @default(cuid())
+  inviteId       String?             @unique // null if we ever allow open submission
+  invite         ReviewInvite?       @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+  name           String // public: "Sarah M." or however they entered it
+  location       String // public: "Henderson, NV"
+  email          String? // private: never shown publicly, for anti-spam + follow-up
+  rating         Int // 1..5
+  body           String // the review text
+  serviceSlug    String? // which service this review is about
+  projectSlug    String? // which project (if invite had one)
+  status         ReviewStatus        @default(PENDING)
+  rejectionNote  String? // internal, why it was rejected
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  approvedAt     DateTime?
+  approvedByEmail String?
+  submitterIp    String? // light abuse signal, never shown
+  featured       Boolean             @default(false)
+  sortOrder      Int                 @default(0)
+  photos         ClientReviewPhoto[]
+
+  @@index([status, createdAt])
+  @@index([serviceSlug])
+}
+
+model ClientReviewPhoto {
+  id         String       @id @default(cuid())
+  reviewId   String
+  review     ClientReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  publicId   String       @unique
+  secureUrl  String
+  width      Int?
+  height     Int?
+  format     String?
+  bytes      Int?
+  position   Int          @default(0)
+  createdAt  DateTime     @default(now())
+
+  @@index([reviewId, position])
+}

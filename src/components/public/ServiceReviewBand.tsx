@@ -1,30 +1,79 @@
 import { Star } from "lucide-react";
 import { FEATURED_REVIEWS, getRelatedReviews } from "@/content/reviews";
+import { listApprovedReviews } from "@/lib/clientReviews.server";
 
 /**
  * Social-proof band shown near the top of each service page.
- *   - Aggregate star rating pulled from FEATURED_REVIEWS
- *   - Three review cards: service-specific first, then featured fallback
- *     so no service page ever shows empty
  *
- * Conversion-critical, so stays above the fold on mobile without
- * being a wall of text.
+ * Priority:
+ *   1. Approved client reviews from the DB (invite-only submissions) —
+ *      service-tagged first, then any approved.
+ *   2. Curated reviews from content/reviews.ts as fallback so no
+ *      service page ever shows empty.
  *
- * Sprint 21.31.
+ * Sprint 21.31 → 21.34.
  */
-export default function ServiceReviewBand({ serviceSlug }: { serviceSlug: string }) {
-  // Prefer reviews tagged to this service; fall back to featured so the
-  // band never shows up empty.
-  const serviceReviews = getRelatedReviews({ serviceSlug, limit: 3 });
-  const picks =
-    serviceReviews.length >= 3
-      ? serviceReviews
-      : [
-          ...serviceReviews,
-          ...FEATURED_REVIEWS.filter(
-            (r) => !serviceReviews.some((s) => s.slug === r.slug),
-          ),
-        ].slice(0, 3);
+export default async function ServiceReviewBand({
+  serviceSlug,
+}: {
+  serviceSlug: string;
+}) {
+  // Try live DB reviews first — service-tagged, then any approved.
+  const dbForService = await listApprovedReviews({ serviceSlug, limit: 3 });
+  const dbExtra =
+    dbForService.length < 3
+      ? await listApprovedReviews({ limit: 6 })
+      : [];
+  const dbPicks = [
+    ...dbForService,
+    ...dbExtra.filter((r) => !dbForService.some((s) => s.id === r.id)),
+  ].slice(0, 3);
+
+  type DisplayReview = {
+    key: string;
+    name: string;
+    location: string;
+    rating: number;
+    quote: string;
+  };
+
+  const picks: DisplayReview[] = dbPicks.map((r) => ({
+    key: r.id,
+    name: r.name,
+    location: r.location,
+    rating: r.rating,
+    quote: r.body,
+  }));
+
+  // Fall back to curated content if we don't have 3 real ones yet.
+  if (picks.length < 3) {
+    const curated = getRelatedReviews({ serviceSlug, limit: 3 });
+    const curatedPicks = (
+      curated.length >= 3
+        ? curated
+        : [
+            ...curated,
+            ...FEATURED_REVIEWS.filter(
+              (r) => !curated.some((s) => s.slug === r.slug),
+            ),
+          ].slice(0, 3)
+    ).map((r) => ({
+      key: r.slug,
+      name: r.name,
+      location: r.location,
+      rating: r.rating,
+      quote: r.quote,
+    }));
+
+    // Keep whatever DB picks we had, top up with curated, dedupe by key.
+    const seen = new Set(picks.map((p) => p.key));
+    for (const p of curatedPicks) {
+      if (seen.has(p.key)) continue;
+      picks.push(p);
+      seen.add(p.key);
+      if (picks.length >= 3) break;
+    }
+  }
 
   if (picks.length === 0) return null;
 
@@ -65,7 +114,7 @@ export default function ServiceReviewBand({ serviceSlug }: { serviceSlug: string
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           {picks.map((review) => (
             <figure
-              key={review.slug}
+              key={review.key}
               className="rounded-sm border border-gray-100 bg-white p-4"
             >
               <div className="flex items-center gap-0.5" aria-hidden="true">

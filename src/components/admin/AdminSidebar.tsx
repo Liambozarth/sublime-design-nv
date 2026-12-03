@@ -19,6 +19,7 @@ import {
   Newspaper,
   Settings,
   Share2,
+  Star,
   User,
   Users,
   X,
@@ -37,11 +38,12 @@ type MoreLink = {
   href: string;
   label: string;
   icon: React.ElementType;
-  badgeKind?: "pendingReview";
+  badgeKind?: "pendingReview" | "pendingClientReview";
 };
 
 const MORE_LINKS: ReadonlyArray<MoreLink> = [
-  { href: "/admin/review", label: "Review", icon: ClipboardCheck, badgeKind: "pendingReview" },
+  { href: "/admin/review", label: "Photo Review", icon: ClipboardCheck, badgeKind: "pendingReview" },
+  { href: "/admin/reviews", label: "Client Reviews", icon: Star, badgeKind: "pendingClientReview" },
   { href: "/dashboard/leads", label: "Client Intakes", icon: Users },
   { href: "/admin/media", label: "Media Manager", icon: Film },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
@@ -100,6 +102,7 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [pendingClientReviewCount, setPendingClientReviewCount] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Pending review count for the sidebar badge; refreshes on approve/reject events.
@@ -110,6 +113,14 @@ export default function AdminSidebar() {
         const res = await fetch("/api/admin/review-queue?count=1");
         const data = (await res.json()) as { pendingCount?: number };
         if (active && typeof data.pendingCount === "number") setPendingCount(data.pendingCount);
+      } catch {
+        /* ignore */
+      }
+      try {
+        const res = await fetch("/api/admin/client-reviews/count");
+        const data = (await res.json()) as { pendingCount?: number };
+        if (active && typeof data.pendingCount === "number")
+          setPendingClientReviewCount(data.pendingCount);
       } catch {
         /* ignore */
       }
@@ -137,8 +148,11 @@ export default function AdminSidebar() {
 
   function badgeFor(link: MoreLink): number | undefined {
     if (link.badgeKind === "pendingReview") return pendingCount;
+    if (link.badgeKind === "pendingClientReview") return pendingClientReviewCount;
     return undefined;
   }
+
+  const combinedPending = pendingCount + pendingClientReviewCount;
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -185,9 +199,9 @@ export default function AdminSidebar() {
               className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "" : "-rotate-90"}`}
             />
             <span>More</span>
-            {!moreOpen && pendingCount > 0 ? (
+            {!moreOpen && combinedPending > 0 ? (
               <span className="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red px-1 font-ui text-[10px] font-bold text-white">
-                {pendingCount}
+                {combinedPending}
               </span>
             ) : null}
           </button>
