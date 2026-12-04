@@ -163,21 +163,64 @@ export const SERVICE_LIST: ServiceDef[] = [
       "Fabricate plywood beam wraps with clean mitered corners and site-fit dimensions",
       "Install the beam system cleanly with optional strap details if desired",
     ],
+    // Sprint 21.40 — expanded FAQ reviewed line-by-line with Brandon.
+    // Draft: claude/SERVICE-FAQS-DRAFT.md
     faq: [
       {
-        question: "Are your faux beams structural?",
+        question: "How are your faux beams built?",
         answer:
-          "No. These are finish-carpentry beam wraps built for visual impact, not load-bearing use.",
+          "We build a plywood or MDF core in a U-shape with internal blocking down the middle. That gives a dead-straight beam with no twist, sag, or seasonal movement, a clean modern look, and a surface that takes paint or wood veneer perfectly. The U-shape also keeps the beam light enough for a one or two-person install without special lifts.",
       },
       {
-        question: "Why plywood-only construction?",
+        question: "Why plywood/MDF core instead of solid wood?",
         answer:
-          "Plywood keeps the beams lighter, more stable, and easier to fabricate cleanly with tight mitered corners and a consistent final finish.",
+          "Three reasons: stability (no cupping, twisting, or seasonal cracks the way solid timber moves), weight (a solid 8-foot beam is a heavy two-person lift; ours isn't), and finish range — we can match a plywood/MDF faux beam to almost any cabinet, trim, or wood finish in your home, which is much harder with solid lumber.",
       },
       {
-        question: "Are beam straps required?",
+        question: "Do you build solid wood beams too?",
         answer:
-          "No. Beam straps are optional. We treat them as a finish detail, not a separate category or default requirement.",
+          "Yes, but it's a different product with a different quote. Solid beams bring the real heft and natural grain variation some homeowners want, but they're heavier, cost more, limited by what the ceiling can carry, and more sensitive to humidity over time. We'll walk you through the trade-offs on the quote call.",
+      },
+      {
+        question: "Can faux beams be stained or color-matched?",
+        answer:
+          "Yes. We match to your floor, cabinetry, trim, or a sample you provide. Stock stain colors and natural or clear finishes quote the fastest. A custom stain match or paint color adds shop time because we build and test sample panels before locking in the final color.",
+      },
+      {
+        question: "How do you attach the beams to the ceiling?",
+        answer:
+          "First we figure out which direction the ceiling joists run. If we can tie straight into the joists we do — that's the strongest and cleanest option. If the beam runs perpendicular to the joists or doesn't land on one, we install plywood nailers up into the ceiling using toggle bolts or screws anchored into framing where we can hit it. The U-shape beam then slides up over the nailers and we fasten through the sides of the beam into the nailer with finish nails or screws. On runs where we need extra holding power we add polyurethane construction adhesive. On any joint longer than 10 feet, and against the wall if the look calls for it, we add a decorative beam strap to hide the seam and tie the look together.",
+      },
+      {
+        question: "What's the lead time on a faux beam project?",
+        answer:
+          "Plan on 3-5 weeks to build and prep in the shop. On-site installation takes 1-4 days depending on beam count, ceiling complexity, and how many obstacles we have to work around.",
+      },
+      {
+        question:
+          "How do you handle obstacles in the ceiling — can lights, ceiling fans, HVAC registers, smoke detectors, speakers?",
+        answer:
+          "On the measure appointment we map every ceiling-mounted fixture: can lights, ceiling fans, smoke detectors, fire suppression sprinklers, HVAC registers, in-ceiling speakers, and any existing wiring. The beam layout is designed around them so we don't cover anything that needs to stay accessible. When something has to move (say, a can light that would land right in the middle of a beam) we either relocate it with the electrician or redesign the beam placement — your call.",
+      },
+      {
+        question: "Can I see what the beams will look like before I commit?",
+        answer:
+          "Yes. We offer 3D renderings of the room with the planned beam layout so you can see the look and feel before we build anything. Takes the guesswork out, especially if you're trying to decide between a single beam, parallel beams, or a full grid pattern.",
+      },
+      {
+        question: "Do you charge for a beam quote?",
+        answer:
+          "No. We do free in-home quotes — we come out, measure, map the ceiling, talk through layout options, and work around whatever's up there (can lights, fans, HVAC, sprinklers) so the quote is accurate.",
+      },
+      {
+        question: "Will faux beams work with my coffered or tray ceiling?",
+        answer:
+          "Yes. Trays and coffers are great for beams because the existing framing gives us solid nailing surfaces and the pockets define the beam layout cleanly. We measure the pockets exactly so the beam faces land flush.",
+      },
+      {
+        question: "What finishes or species are you doing most often right now?",
+        answer:
+          "Painted (clean modern white or black), white oak veneer, walnut, Douglas fir, and reclaimed-look pine are the most-requested. Because of the plywood/MDF core we can hit almost any wood species as a veneer or finish wrap — the look of real wood without the weight or movement issues.",
       },
     ],
     relatedServices: ["mantels", "trim", "floating-shelves"],

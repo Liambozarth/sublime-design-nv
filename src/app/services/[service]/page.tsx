@@ -309,8 +309,39 @@ export default async function ServiceDetailPage({ params }: Props) {
         </div>
       </section>
 
+      {/* Sprint 21.40 — visible FAQ section. The schema was already
+          emitted for SEO; now the Q&A render on the page too. */}
+      {service.faq.length > 0 ? (
+        <section className="mx-auto mt-16 max-w-4xl px-4 md:px-8">
+          <h2 className="text-2xl text-charcoal md:text-3xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-6 divide-y divide-gray-200 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            {service.faq.map((item, i) => (
+              <details
+                key={item.question}
+                className="group"
+                open={i === 0}
+              >
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-cream">
+                  <h3 className="text-base font-semibold text-charcoal md:text-lg">
+                    {item.question}
+                  </h3>
+                  <span className="font-ui mt-1 flex-shrink-0 rounded-full border border-gray-300 px-2 py-0.5 text-xs text-charcoal transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <div className="px-5 pb-5 text-[15px] leading-7 text-gray-mid">
+                  {item.answer}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {relatedServiceDefs.length > 0 ? (
-        <section className="mx-auto mt-20 max-w-7xl px-4 md:px-8">
+        <section className="mx-auto mt-16 max-w-7xl px-4 md:px-8">
           <h2 className="text-2xl text-charcoal">Related Services</h2>
           <div className="mt-6 flex flex-wrap gap-3">
             {relatedServiceDefs.map((related) => (
