@@ -32,19 +32,44 @@ export default async function AdminBlogPage() {
   });
 
   const draftCount = posts.filter((p) => p.status === "DRAFT").length;
+  const pendingCount = posts.filter((p) => p.status === "PENDING_REVIEW").length;
   const publishedCount = posts.filter((p) => p.status === "PUBLISHED").length;
 
   return (
     <main className="bg-cream px-4 pb-16 pt-8 md:px-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mt-8 text-4xl text-charcoal">Blog</h1>
+        <h1 className="mt-8 text-3xl text-charcoal md:text-4xl">Blog</h1>
         <p className="mt-2 text-gray-mid">
           AI-generated SEO articles from your photo portfolio. Generate, review, publish.
         </p>
 
+        {/* Sprint 21.38 — pending-review banner */}
+        {pendingCount > 0 ? (
+          <Link
+            href="/admin/blog/review"
+            className="mt-6 flex items-center justify-between rounded-xl border-2 border-red bg-red p-4 text-white shadow-lg transition hover:bg-red-dark"
+          >
+            <div>
+              <p className="font-ui text-base font-bold">
+                ⚡ {pendingCount} post{pendingCount === 1 ? "" : "s"} waiting for Tyler
+              </p>
+              <p className="font-ui mt-1 text-sm text-white/90">
+                AI drafts ready for approval. Each one shows an SEO score and
+                flag list.
+              </p>
+            </div>
+            <span className="font-ui rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-red">
+              Review →
+            </span>
+          </Link>
+        ) : null}
+
         <div className="mt-6 flex flex-wrap gap-6 text-sm">
           <span className="text-gray-mid">
             <strong className="text-charcoal">{posts.length}</strong> total
+          </span>
+          <span className="text-gray-mid">
+            <strong className="text-charcoal">{pendingCount}</strong> pending review
           </span>
           <span className="text-gray-mid">
             <strong className="text-charcoal">{draftCount}</strong> drafts
@@ -152,15 +177,26 @@ export default async function AdminBlogPage() {
   );
 }
 
-function StatusBadge({ status }: { status: "DRAFT" | "PUBLISHED" | "ARCHIVED" }) {
+function StatusBadge({
+  status,
+}: {
+  status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
+}) {
   const styles: Record<typeof status, string> = {
     DRAFT: "bg-yellow-100 text-yellow-800",
+    PENDING_REVIEW: "bg-red text-white",
     PUBLISHED: "bg-green-100 text-green-800",
     ARCHIVED: "bg-gray-100 text-gray-600",
   };
+  const labels: Record<typeof status, string> = {
+    DRAFT: "DRAFT",
+    PENDING_REVIEW: "PENDING",
+    PUBLISHED: "PUBLISHED",
+    ARCHIVED: "ARCHIVED",
+  };
   return (
     <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${styles[status]}`}>
-      {status}
+      {labels[status]}
     </span>
   );
 }

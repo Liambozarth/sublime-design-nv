@@ -236,6 +236,7 @@ model ScheduledPost {
 // ── Sprint 20: AI-generated blog posts ───────────────────────────────────────
 enum BlogPostStatus {
   DRAFT
+  PENDING_REVIEW
   PUBLISHED
   ARCHIVED
 }

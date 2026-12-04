@@ -41,13 +41,12 @@ export default async function BlogIndexPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
       <BreadcrumbTrail crumbs={[{ label: "Home", href: "/" }, { label: "Blog", href: "/blog" }]} />
 
-      <header className="mb-10">
-        <h1 className="font-display text-3xl md:text-5xl text-charcoal">
-          The Sublime Design NV Build Log
-        </h1>
-        <p className="mt-3 max-w-2xl text-gray-mid">
-          Finish carpentry, cabinet work, and custom woodwork from the Las Vegas valley — written
-          up by the crew that built it.
+      {/* Sprint 21.38 — simplified header to match the new design language */}
+      <header className="mb-8">
+        <h1 className="text-3xl text-charcoal md:text-4xl">Blog</h1>
+        <p className="mt-3 max-w-2xl text-base text-gray-mid">
+          Finish carpentry notes from the Las Vegas valley — written by the
+          crew that built it.
         </p>
       </header>
 

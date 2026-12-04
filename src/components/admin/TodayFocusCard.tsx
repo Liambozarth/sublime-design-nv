@@ -15,7 +15,7 @@ import { getPendingReviewCount } from "@/lib/clientReviews.server";
 export default async function TodayFocusCard() {
   const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-  const [staleLeadCount, pendingPhotoReview, pendingClientReview] =
+  const [staleLeadCount, pendingPhotoReview, pendingClientReview, pendingBlog] =
     await Promise.all([
       // Open leads that haven't been touched in 24h+
       db.lead
@@ -30,6 +30,9 @@ export default async function TodayFocusCard() {
         .count({ where: { reviewStatus: "PENDING", published: false } })
         .catch(() => 0),
       getPendingReviewCount().catch(() => 0),
+      db.blogPost
+        .count({ where: { status: "PENDING_REVIEW" } })
+        .catch(() => 0),
     ]);
 
   const items = [
@@ -53,6 +56,13 @@ export default async function TodayFocusCard() {
       pluralLabel: "client reviews",
       action: "to approve",
       href: "/admin/reviews",
+    },
+    {
+      count: pendingBlog,
+      label: "blog post",
+      pluralLabel: "blog posts",
+      action: "waiting for Tyler",
+      href: "/admin/blog/review",
     },
   ].filter((i) => i.count > 0);
 

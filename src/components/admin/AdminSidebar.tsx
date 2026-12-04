@@ -38,11 +38,11 @@ type MoreLink = {
   href: string;
   label: string;
   icon: React.ElementType;
-  badgeKind?: "pendingReview" | "pendingClientReview" | "inboxTotal";
+  badgeKind?: "pendingReview" | "pendingClientReview" | "inboxTotal" | "pendingBlog";
 };
 
 const MORE_LINKS: ReadonlyArray<MoreLink> = [
-  { href: "/admin/blog", label: "Blog", icon: Newspaper },
+  { href: "/admin/blog", label: "Blog", icon: Newspaper, badgeKind: "pendingBlog" },
   { href: "/admin/materials", label: "Materials", icon: Layers },
   { href: "/admin/map", label: "Photo Map", icon: MapIcon },
   { href: "/admin/social", label: "Social Queue", icon: Share2 },
@@ -100,6 +100,7 @@ export default function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [pendingClientReviewCount, setPendingClientReviewCount] = useState(0);
+  const [pendingBlogCount, setPendingBlogCount] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Pending review count for the sidebar badge; refreshes on approve/reject events.
@@ -118,6 +119,14 @@ export default function AdminSidebar() {
         const data = (await res.json()) as { pendingCount?: number };
         if (active && typeof data.pendingCount === "number")
           setPendingClientReviewCount(data.pendingCount);
+      } catch {
+        /* ignore */
+      }
+      try {
+        const res = await fetch("/api/admin/blog/pending-count");
+        const data = (await res.json()) as { pendingCount?: number };
+        if (active && typeof data.pendingCount === "number")
+          setPendingBlogCount(data.pendingCount);
       } catch {
         /* ignore */
       }
@@ -146,6 +155,7 @@ export default function AdminSidebar() {
   function badgeFor(link: MoreLink): number | undefined {
     if (link.badgeKind === "pendingReview") return pendingCount;
     if (link.badgeKind === "pendingClientReview") return pendingClientReviewCount;
+    if (link.badgeKind === "pendingBlog") return pendingBlogCount;
     return undefined;
   }
 

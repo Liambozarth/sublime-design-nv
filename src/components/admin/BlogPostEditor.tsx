@@ -13,7 +13,7 @@ type Post = {
   title: string;
   excerpt: string | null;
   bodyMarkdown: string;
-  status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+  status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
   publishedAt: string | null;
   serviceSlug: string | null;
   areaSlug: string | null;
@@ -392,14 +392,21 @@ export default function BlogPostEditor({
 function StatusPill({ status }: { status: Post["status"] }) {
   const styles: Record<Post["status"], string> = {
     DRAFT: "bg-yellow-100 text-yellow-800",
+    PENDING_REVIEW: "bg-red text-white",
     PUBLISHED: "bg-green-100 text-green-800",
     ARCHIVED: "bg-gray-100 text-gray-600",
+  };
+  const labels: Record<Post["status"], string> = {
+    DRAFT: "DRAFT",
+    PENDING_REVIEW: "PENDING",
+    PUBLISHED: "PUBLISHED",
+    ARCHIVED: "ARCHIVED",
   };
   return (
     <span
       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${styles[status]}`}
     >
-      {status}
+      {labels[status]}
     </span>
   );
 }

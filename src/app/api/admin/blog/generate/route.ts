@@ -132,7 +132,9 @@ export async function POST(req: NextRequest) {
         title: generated.title,
         excerpt: generated.excerpt || null,
         bodyMarkdown: generated.bodyMarkdown,
-        status: "DRAFT",
+        // Sprint 21.38 — AI drafts enter PENDING_REVIEW so Tyler
+        // approves before they go live. Human-started drafts stay DRAFT.
+        status: "PENDING_REVIEW",
         serviceSlug: body.serviceSlug ?? null,
         areaSlug: body.areaSlug ?? null,
         featuredAssetId: generated.featuredAssetId,
