@@ -107,13 +107,14 @@ to handle every step, we price that in up front.
 A: We build a plywood or MDF core in a U-shape with internal blocking
 down the middle. That gives a dead-straight beam with no twist,
 sag, or seasonal movement, a clean modern look, and a surface that
-takes paint or wood veneer perfectly. The U-shape also makes them
-light enough for a two-person install without special lifts.
+takes paint or wood veneer perfectly. The U-shape also keeps the
+beam light enough for a one or two-person install without special
+lifts.
 
 **Q: Why plywood/MDF core instead of solid wood?**
 A: Three reasons: stability (no cupping, twisting, or seasonal cracks
-the way solid timber moves), weight (a solid 8-foot beam is a two-
-person lift; ours is one-person), and finish range — we can match a
+the way solid timber moves), weight (a solid 8-foot beam is a heavy
+two-person lift; ours isn't), and finish range — we can match a
 plywood/MDF faux beam to almost any cabinet, trim, or wood finish in
 your home, which is much harder with solid lumber.
 
@@ -130,16 +131,51 @@ provide. Stock stain colors and natural / clear finishes quote the
 fastest. A custom stain match or paint color adds shop time because
 we build and test sample panels before locking in the final color.
 
-**Q: How are faux beams attached to the ceiling?**
-A: A ladder cleat system — we mount a continuous backer to the
-ceiling framing, then the U-shape beam slides over the cleat and
-anchors from inside the beam. The cleat carries the weight, so there
-are no visible fasteners on the face of the beam.
+**Q: How do you attach the beams to the ceiling?**
+A: First we figure out which direction the ceiling joists run. If we
+can tie straight into the joists we do — that's the strongest and
+cleanest option. If the beam runs perpendicular to the joists or
+doesn't land on one, we install plywood nailers up into the ceiling
+using toggle bolts or screws anchored into framing where we can hit
+it. The U-shape beam then slides up over the nailers and we fasten
+through the sides of the beam into the nailer with finish nails or
+screws. On runs where we need extra holding power we add polyurethane
+construction adhesive. On any joint longer than 10 feet, and against
+the wall if the look calls for it, we add a decorative beam strap to
+hide the seam and tie the look together.
+
+**Q: What's the lead time on a faux beam project?**
+A: Plan on 3-5 weeks to build and prep in the shop. On-site
+installation takes 1-4 days depending on beam count, ceiling
+complexity, and how many obstacles we have to work around.
+
+**Q: How do you handle obstacles in the ceiling — can lights, ceiling
+fans, HVAC registers, smoke detectors, speakers?**
+A: On the measure appointment we map every ceiling-mounted fixture:
+can lights, ceiling fans, smoke detectors, fire suppression
+sprinklers, HVAC registers, in-ceiling speakers, and any existing
+wiring. The beam layout is designed around them so we don't cover
+anything that needs to stay accessible. When something has to move
+(say, a can light that would land right in the middle of a beam) we
+either relocate it with the electrician or redesign the beam
+placement — your call.
+
+**Q: Can I see what the beams will look like before I commit?**
+A: Yes. We offer 3D renderings of the room with the planned beam
+layout so you can see the look and feel before we build anything.
+Takes the guesswork out, especially if you're trying to decide
+between a single beam, parallel beams, or a full grid pattern.
+
+**Q: Do you charge for a beam quote?**
+A: No. We do free in-home quotes — we come out, measure, map the
+ceiling, talk through layout options, and work around whatever's up
+there (can lights, fans, HVAC, sprinklers) so the quote is accurate.
 
 **Q: Will faux beams work with my coffered or tray ceiling?**
-A: Yes, those work especially well because the cleat system hides in
-the existing ceiling framing. We measure the pockets exactly so the
-beam faces land flush.
+A: Yes. Trays and coffers are great for beams because the existing
+framing gives us solid nailing surfaces and the pockets define the
+beam layout cleanly. We measure the pockets exactly so the beam faces
+land flush.
 
 **Q: What finishes or species are you doing most often right now?**
 A: Painted (clean modern white or black), white oak veneer, walnut,
