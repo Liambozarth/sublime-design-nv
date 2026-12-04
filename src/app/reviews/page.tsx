@@ -61,16 +61,28 @@ export default async function ReviewsPage() {
                 >
                   {r.photos.length > 0 ? (
                     <div className="grid grid-cols-3 gap-1 border-b border-gray-100 bg-gray-50 p-1">
-                      {r.photos.slice(0, 3).map((p) => (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          key={p.id}
-                          src={p.secureUrl}
-                          alt=""
-                          className="aspect-square w-full object-cover"
-                          loading="lazy"
-                        />
-                      ))}
+                      {r.photos.slice(0, 3).map((p) =>
+                        p.kind === "VIDEO" ? (
+                          <video
+                            key={p.id}
+                            src={p.secureUrl}
+                            className="aspect-square w-full bg-black object-cover"
+                            controls
+                            playsInline
+                            muted
+                            preload="metadata"
+                          />
+                        ) : (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            key={p.id}
+                            src={p.secureUrl}
+                            alt=""
+                            className="aspect-square w-full object-cover"
+                            loading="lazy"
+                          />
+                        ),
+                      )}
                     </div>
                   ) : null}
                   <div className="flex-1 p-5">

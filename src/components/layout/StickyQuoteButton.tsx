@@ -26,10 +26,18 @@ export default function StickyQuoteButton() {
 
   if (hide) return null;
 
+  // Sprint 21.40 — smart autofill. Pull the service or area from the
+  // URL so tapping the sticky CTA from a service page lands on the
+  // quote form with that service already selected.
+  const serviceMatch = pathname.match(/^\/services\/([^/?#]+)/);
+  const areaMatch = pathname.match(/^\/areas\/([^/?#]+)/);
+
   const href = buildQuoteHref({
     sourceType: "sticky-mobile-cta",
     sourcePath: pathname,
     ctaLabel: "Get a Free Quote",
+    serviceSlug: serviceMatch?.[1] ?? null,
+    areaSlug: areaMatch?.[1] ?? null,
   });
 
   return (

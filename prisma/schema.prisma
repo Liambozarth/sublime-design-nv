@@ -696,8 +696,11 @@ model ClientReviewPhoto {
   review     ClientReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   publicId   String       @unique
   secureUrl  String
+  // Sprint 21.40 — videos now allowed. "IMAGE" (default) or "VIDEO".
+  kind       String       @default("IMAGE")
   width      Int?
   height     Int?
+  duration   Float?       // seconds, video only
   format     String?
   bytes      Int?
   position   Int          @default(0)

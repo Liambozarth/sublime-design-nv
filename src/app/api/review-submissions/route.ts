@@ -22,7 +22,9 @@ import { uploadReviewPhotoToCloudinary } from "@/lib/cloudinary/uploadReviewPhot
  */
 
 const MAX_PHOTOS = 6;
-const MAX_PHOTO_BYTES = 20 * 1024 * 1024; // 20MB per file
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024; // 20MB per image
+const MAX_VIDEOS = 2;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // 200MB per video
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
@@ -89,6 +91,26 @@ export async function POST(request: Request) {
     }
   }
 
+  // Sprint 21.40 — video testimonials allowed, bigger size cap.
+  const videoFiles = form
+    .getAll("videos")
+    .filter((f): f is File => f instanceof File && f.size > 0)
+    .slice(0, MAX_VIDEOS);
+  for (const f of videoFiles) {
+    if (f.size > MAX_VIDEO_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: `Video "${f.name}" is larger than 200MB` },
+        { status: 400 },
+      );
+    }
+    if (!f.type.startsWith("video/")) {
+      return NextResponse.json(
+        { ok: false, error: `"${f.name}" is not a video` },
+        { status: 400 },
+      );
+    }
+  }
+
   // Grab submitter IP for light abuse signal; never shown publicly.
   const submitterIp =
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
@@ -120,23 +142,34 @@ export async function POST(request: Request) {
     return r;
   });
 
-  // Upload photos one by one. If a single upload fails we still save the
-  // review — Brandon can reject it in moderation if needed.
-  const uploaded: Array<{
+  // Upload each file. Photo failures don't kill the review submit —
+  // Brandon can reject or edit in moderation if something looks wrong.
+  type UploadRow = {
     publicId: string;
     secureUrl: string;
+    kind: "IMAGE" | "VIDEO";
     width?: number;
     height?: number;
+    duration?: number;
     format?: string;
     bytes?: number;
-  }> = [];
+  };
+  const uploaded: UploadRow[] = [];
+
   for (const f of photoFiles) {
     try {
       const buf = Buffer.from(await f.arrayBuffer());
-      const res = await uploadReviewPhotoToCloudinary(buf, review.id);
-      uploaded.push(res);
+      uploaded.push(await uploadReviewPhotoToCloudinary(buf, review.id, "image"));
     } catch (err) {
       console.error("[review-submissions] photo upload failed:", err);
+    }
+  }
+  for (const f of videoFiles) {
+    try {
+      const buf = Buffer.from(await f.arrayBuffer());
+      uploaded.push(await uploadReviewPhotoToCloudinary(buf, review.id, "video"));
+    } catch (err) {
+      console.error("[review-submissions] video upload failed:", err);
     }
   }
 
@@ -146,8 +179,10 @@ export async function POST(request: Request) {
         reviewId: review.id,
         publicId: u.publicId,
         secureUrl: u.secureUrl,
+        kind: u.kind,
         width: u.width ?? null,
         height: u.height ?? null,
+        duration: u.duration ?? null,
         format: u.format ?? null,
         bytes: u.bytes ?? null,
         position: i,
@@ -158,6 +193,7 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     reviewId: review.id,
-    photosUploaded: uploaded.length,
+    photosUploaded: uploaded.filter((u) => u.kind === "IMAGE").length,
+    videosUploaded: uploaded.filter((u) => u.kind === "VIDEO").length,
   });
 }

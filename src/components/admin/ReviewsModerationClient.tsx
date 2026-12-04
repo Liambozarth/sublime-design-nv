@@ -18,7 +18,7 @@ type Review = {
   rejectionNote: string | null;
   createdAt: string;
   approvedAt: string | null;
-  photos: Array<{ id: string; secureUrl: string; width: number | null; height: number | null }>;
+  photos: Array<{ id: string; secureUrl: string; kind: "IMAGE" | "VIDEO"; width: number | null; height: number | null }>;
 };
 
 export default function ReviewsModerationClient({
@@ -153,16 +153,28 @@ export default function ReviewsModerationClient({
                 </p>
                 {r.photos.length > 0 ? (
                   <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-                    {r.photos.map((p) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={p.id}
-                        src={p.secureUrl}
-                        alt=""
-                        className="aspect-square w-full rounded-sm object-cover"
-                        loading="lazy"
-                      />
-                    ))}
+                    {r.photos.map((p) =>
+                      p.kind === "VIDEO" ? (
+                        <video
+                          key={p.id}
+                          src={p.secureUrl}
+                          className="aspect-square w-full rounded-sm bg-black object-cover"
+                          controls
+                          playsInline
+                          muted
+                          preload="metadata"
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={p.id}
+                          src={p.secureUrl}
+                          alt=""
+                          className="aspect-square w-full rounded-sm object-cover"
+                          loading="lazy"
+                        />
+                      ),
+                    )}
                   </div>
                 ) : null}
                 {r.rejectionNote ? (

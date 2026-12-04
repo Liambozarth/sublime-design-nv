@@ -3,8 +3,10 @@ import { getCloudinary } from "@/lib/cloudinary";
 export type ReviewPhotoUploadResult = {
   publicId: string;
   secureUrl: string;
+  kind: "IMAGE" | "VIDEO";
   width?: number;
   height?: number;
+  duration?: number;
   format?: string;
   bytes?: number;
 };
@@ -14,6 +16,7 @@ type CloudinaryUploadApiResult = {
   secure_url: string;
   width?: number;
   height?: number;
+  duration?: number;
   format?: string;
   bytes?: number;
 };
@@ -30,6 +33,7 @@ type CloudinaryUploadApiResult = {
 export async function uploadReviewPhotoToCloudinary(
   fileBuffer: Buffer,
   reviewId: string,
+  resourceType: "image" | "video" = "image",
 ): Promise<ReviewPhotoUploadResult> {
   const cloudinary = getCloudinary();
   const folder = `Sublime/ClientReviews/${reviewId}`;
@@ -38,7 +42,7 @@ export async function uploadReviewPhotoToCloudinary(
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder,
-        resource_type: "image",
+        resource_type: resourceType,
         tags: [`client-review:${reviewId}`],
       },
       (error, result) => {
@@ -58,8 +62,10 @@ export async function uploadReviewPhotoToCloudinary(
   return {
     publicId: result.public_id,
     secureUrl: result.secure_url,
+    kind: resourceType === "video" ? "VIDEO" : "IMAGE",
     width: result.width,
     height: result.height,
+    duration: result.duration,
     format: result.format,
     bytes: result.bytes,
   };

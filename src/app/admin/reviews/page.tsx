@@ -42,6 +42,7 @@ export default async function AdminReviewsPage() {
     photos: r.photos.map((p) => ({
       id: p.id,
       secureUrl: p.secureUrl,
+      kind: p.kind as "IMAGE" | "VIDEO",
       width: p.width,
       height: p.height,
     })),
