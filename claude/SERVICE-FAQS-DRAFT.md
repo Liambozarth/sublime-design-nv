@@ -24,20 +24,44 @@ stone decor, appliances) we spec heavy-duty concealed steel brackets
 and anchor into studs or blocking.
 
 **Q: What's the lead time on custom floating shelves in Las Vegas?**
-A: Most floating shelf projects run 2-3 weeks from measure to install.
-Rush timelines are possible depending on finish and material
-availability — ask when you request a quote.
+A: Plan on 4-6 weeks from signed quote to install for most projects.
+Timing depends on wood species availability, finish complexity, wall
+conditions, and shop queue. A stock species in a natural or standard
+color finishes fastest; custom stains and stain matches to existing
+wood add time (see the finish question below). We give you a firm
+schedule with the quote once scope is nailed down.
 
-**Q: How much do floating shelves cost?**
-A: A single floating shelf installed typically ranges $350-$900,
-depending on length, depth, wood species, and bracket spec.
-Multi-shelf runs and media-wall combos quote by project.
+**Q: What decisions do I need to make before you quote a floating
+shelf project?**
+A: Four big ones: (1) length and depth of each shelf, (2) wood
+species — white oak, walnut, maple, alder, hickory, etc. — (3) finish
+direction: stain, paint, natural, or clear top-coat, and (4) whether
+you want integrated lighting. We walk through all of this on the
+quote call so nothing gets guessed at.
+
+**Q: How are stain and finish matches handled?**
+A: A stock natural or clear-coat finish is the fastest and most
+straightforward. A stock stain color adds a shop step but stays in
+our standard timeline. A custom stain match — matching your existing
+floors, cabinets, or trim — adds additional time AND cost because we
+build and test multiple sample boards against your reference piece
+before committing the final color to the shelves. We'll always quote
+both paths when it's a decision worth having.
 
 **Q: Can you build floating shelves around existing tile or stone?**
 A: Yes. We dry-fit the bracket system against the finished wall, mark
 the exact holes, and drill cleanly through tile with carbide bits.
 When the wall has electrical in play we coordinate with the
 electrician so nothing gets hit.
+
+**Q: What issues can come up on a floating shelf project?**
+A: The common ones: not enough wall depth or stud alignment for the
+chosen bracket (often fixed by in-wall blocking we add during
+install), a wall that isn't flat so the shelf telegraphs the dip
+(we shim or scribe to correct), existing electrical or plumbing in
+the mounting zone (we plan around it or re-route with the
+electrician), and finish variations on real wood that only show up
+after staining. We call these out early so there are no surprises.
 
 **Q: Will the shelves sag over time?**
 A: No, when the bracket spec matches the load. We size the concealed
@@ -79,32 +103,50 @@ to handle every step, we price that in up front.
 
 ## Faux Beams
 
-**Q: What's the difference between a faux beam and a real timber beam?**
-A: Our faux beams are built from kiln-dried wood boxes that look and
-feel like solid timber but weigh a fraction, don't move or crack with
-humidity, and install without needing structural engineering for the
-ceiling. Real solid timber is heavier, more expensive, and limited to
-spans the ceiling can carry.
+**Q: How are your faux beams built?**
+A: We build a plywood or MDF core in a U-shape with internal blocking
+down the middle. That gives a dead-straight beam with no twist,
+sag, or seasonal movement, a clean modern look, and a surface that
+takes paint or wood veneer perfectly. The U-shape also makes them
+light enough for a two-person install without special lifts.
 
-**Q: Can faux beams be stained to match my existing wood?**
-A: Yes. We bring stain samples on-site and match to your floor,
-cabinetry, or trim. Final stain happens in-shop so the beam arrives
-finished and ready to install.
+**Q: Why plywood/MDF core instead of solid wood?**
+A: Three reasons: stability (no cupping, twisting, or seasonal cracks
+the way solid timber moves), weight (a solid 8-foot beam is a two-
+person lift; ours is one-person), and finish range — we can match a
+plywood/MDF faux beam to almost any cabinet, trim, or wood finish in
+your home, which is much harder with solid lumber.
+
+**Q: Do you build solid wood beams too?**
+A: Yes, but it's a different product with a different quote. Solid
+beams bring the real heft and natural grain variation some homeowners
+want, but they're heavier, cost more, limited by what the ceiling can
+carry, and more sensitive to humidity over time. We'll walk you
+through the trade-offs on the quote call.
+
+**Q: Can faux beams be stained or color-matched?**
+A: Yes. We match to your floor, cabinetry, trim, or a sample you
+provide. Stock stain colors and natural / clear finishes quote the
+fastest. A custom stain match or paint color adds shop time because
+we build and test sample panels before locking in the final color.
 
 **Q: How are faux beams attached to the ceiling?**
 A: A ladder cleat system — we mount a continuous backer to the
-ceiling, then the hollow beam slides over the top and anchors from
-hidden angles. Clean reveal, no visible fasteners.
+ceiling framing, then the U-shape beam slides over the cleat and
+anchors from inside the beam. The cleat carries the weight, so there
+are no visible fasteners on the face of the beam.
 
 **Q: Will faux beams work with my coffered or tray ceiling?**
 A: Yes, those work especially well because the cleat system hides in
 the existing ceiling framing. We measure the pockets exactly so the
 beam faces land flush.
 
-**Q: What wood species do you use for faux beams?**
-A: Most commonly Douglas fir, white oak, walnut, and reclaimed-look
-pine. We can quote other species on request — the price shifts with
-material availability.
+**Q: What finishes or species are you doing most often right now?**
+A: Painted (clean modern white or black), white oak veneer, walnut,
+Douglas fir, and reclaimed-look pine are the most-requested. Because
+of the plywood/MDF core we can hit almost any wood species as a
+veneer or finish wrap — the look of real wood without the weight or
+movement issues.
 
 ---
 
@@ -115,10 +157,18 @@ A: Almost always. The door needs ~6" of clear wall beside the opening
 for the track, and ~3" of vertical space above the opening for the
 rail. We measure on-site before building to confirm.
 
-**Q: How much does a custom barn door cost?**
-A: Single barn doors installed typically run $1,200-$2,800 depending
-on size, wood species, hardware, and glass. Double barn doors run
-$2,500-$4,500.
+**Q: What's the lead time on a custom barn door?**
+A: Plan on 4-6 weeks from signed quote to install. Timing moves with
+hardware availability (some premium tracks are special-order),
+glass or inlay add-ons, and whether the finish is a stock color or a
+custom match. Rush schedules are possible — ask when we quote.
+
+**Q: What drives the price up or down on a barn door?**
+A: Size, wood species, hardware tier (basic sliding kit vs
+heavy-duty black steel), glass inserts, and finish complexity. A
+stock stain or paint color quotes clean; a custom stain match to
+existing trim or floors adds shop time and cost because we build
+sample panels against your reference first.
 
 **Q: Can barn doors work on bathrooms?**
 A: Yes, but the hardware doesn't seal against sound or light the way a
@@ -141,19 +191,19 @@ or add new hardware if the originals are failing.
 ## Cabinets
 
 **Q: How long does custom cabinetry take from quote to install?**
-A: 6-10 weeks is typical: 2-3 weeks design + approval, 3-5 weeks
-build, 1-2 weeks install and finish. Shorter timelines are possible
-on smaller scopes.
+A: Plan on 8-12 weeks for most projects: a couple of weeks of design
+and approval, several weeks of shop build, and the install. Timing
+shifts with cabinet count, door style, drawer count, finish
+complexity, and hardware lead times. Custom stain matches or
+specialty paint colors add shop time versus a stock finish or paint.
 
 **Q: Do you build to match existing cabinets?**
 A: Yes. We bring finish samples on-site, match grain direction, door
-profile, and stain or paint color. Once approved we build and
-install so additions feel like original work.
-
-**Q: What's the price range on a custom cabinet project?**
-A: Scope varies widely. A single built-in bookshelf runs $3,500-
-$9,000 installed. A full kitchen runs $18,000-$60,000+ depending on
-cabinet count, doors, drawers, and finish.
+profile, and stain or paint color. Matching an existing stain exactly
+takes extra time because we build sample panels against your current
+cabinet and get your sign-off before committing the new cabinets to
+the final finish. Once approved we build and install so additions
+feel like original work.
 
 **Q: Painted or stained — which lasts longer?**
 A: Properly prepped and sprayed, both last 15+ years in a residential
@@ -170,10 +220,12 @@ order.
 
 ## Custom Closets
 
-**Q: How much does a custom closet cost in Las Vegas?**
-A: A reach-in closet typically runs $800-$2,500 installed. A walk-in
-runs $3,500-$12,000+ depending on size, drawer count, lighting, and
-finish. Primary closets with islands can run higher.
+**Q: How long does a custom closet project take?**
+A: Plan on 4-8 weeks from quote to install. Melamine systems move
+through the shop fastest. Painted MDF systems add shop time for
+finish work. Real-wood systems (white oak, walnut, maple) and primary
+closets with islands take the longest because of material lead times
+and finish complexity.
 
 **Q: Can you design around an existing closet rod and shelf?**
 A: We can but typically recommend tearing out the wire shelving and
@@ -191,9 +243,12 @@ A: Yes, LED tape lighting under shelves, motion-activated dome
 lights, or hardwired display lighting. We coordinate with an
 electrician when permits are needed.
 
-**Q: How long does a closet project take?**
-A: 2-4 weeks from quote to install depending on finish. Melamine
-systems are faster; painted and real-wood systems take longer.
+**Q: What decisions do I need to make before you quote a closet?**
+A: Material (melamine, painted MDF, real wood), finish color or stain
+(stock vs custom match), drawer count and hamper placement, whether
+you want lighting, and whether primary-closet luxury features like an
+island, bench, or mirror are in scope. We walk through this on the
+measure appointment.
 
 ---
 
@@ -204,10 +259,17 @@ A: Any single wall built up with slat wood, board-and-batten,
 shiplap, geometric paneling, reeded wood, or a mixed-material accent.
 The goal is a focal point for the room without a full remodel.
 
-**Q: How much does a feature wall cost?**
-A: $1,800-$6,500 installed for an average-sized living or bedroom
-wall. Scales up with wall size, material (solid wood vs MDF), and
-finish complexity.
+**Q: What drives the price up or down on a feature wall?**
+A: Wall size, material (solid wood vs MDF vs reeded panels),
+complexity of the pattern (simple shiplap vs geometric vs mixed-
+material), finish type (paint vs stain), and whether the room needs
+any prep work before we start. Custom stain matches add time and cost
+on top of a stock color.
+
+**Q: What's the lead time on a feature wall?**
+A: Plan on 3-5 weeks from signed quote to install. On-site work is
+usually 2-5 days. Timing shifts with material availability, pattern
+complexity, and finish.
 
 **Q: Can I paint the feature wall myself to save money?**
 A: Yes — we can finish to paint-ready and hand it off, or price it
@@ -239,18 +301,20 @@ pre-built millwork (shelves, cabinets, doors).
 A: Yes. We bring profile samples or shop-copy an existing cut so
 additions and repairs match the rest of the house.
 
-**Q: How much does a trim and finish project cost?**
-A: Baseboards are typically $4-$9 per linear foot installed,
-depending on profile height. Crown molding is $6-$14 per linear foot.
-Full rooms (base + crown + case) typically start around $2,500.
+**Q: What drives the price up or down on a trim project?**
+A: Profile height and complexity (taller crown and base cost more),
+species (paint-grade MDF vs stain-grade hardwood), room count and
+linear footage, how many corners and transitions, and whether we're
+painting after install or handing off to your painter.
+
+**Q: What's the lead time on trim work?**
+A: Most trim scopes schedule within 2-4 weeks of approval. On-site
+work is usually 1-4 days depending on the room count and whether
+paint is in our scope.
 
 **Q: Do you paint the trim after install?**
 A: We prime and caulk to paint-ready. Final color paint is either our
 scope or your painter's — we price both ways so you can choose.
-
-**Q: What's the lead time on trim work?**
-A: Most trim scopes schedule within 1-3 weeks of approval. On-site
-work is usually 1-4 days depending on the room count.
 
 ---
 
