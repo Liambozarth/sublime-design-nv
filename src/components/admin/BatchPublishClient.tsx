@@ -7,6 +7,10 @@ import { Sparkles, Loader2, Check, Star, Play } from "lucide-react";
 import { ACTIVE_SERVICES } from "@/content/services";
 import { videoPosterUrl } from "@/lib/cloudinaryPoster";
 import { ADMIN_AREA_CHOICES } from "@/content/areas";
+import ShareToSocialPanel, {
+  emptyShareValue,
+  type ShareToSocialValue,
+} from "@/components/admin/ShareToSocialPanel";
 
 type BatchAsset = {
   id: string;
@@ -73,6 +77,9 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
   const [internalAddress, setInternalAddress] = useState("");
   const [setCategoryHero, setSetCategoryHero] = useState(false);
   const [publishLive, setPublishLive] = useState(true);
+  // Sprint 21.36 — Share to Social panel state
+  const [social, setSocial] = useState<ShareToSocialValue>(emptyShareValue());
+  const [socialStatus, setSocialStatus] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion>(null);
   const [publishing, setPublishing] = useState(false);
@@ -196,14 +203,84 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
       if (!res.ok || !json.ok) {
         setError(json.error || `HTTP ${res.status}`);
         setPublishing(false);
-      } else if (json.project) {
-        router.push(`/projects/${json.project.slug}`);
+        return;
       }
+      if (!json.project) {
+        setPublishing(false);
+        return;
+      }
+
+      // Sprint 21.36 — if any social platform is on, fire the post-now
+      // orchestrator before redirecting. Published assets must exist
+      // before we can post (Cloudinary URLs come from the asset rows).
+      const anySocial =
+        publishLive &&
+        (social.enabled.instagram ||
+          social.enabled.facebook ||
+          social.enabled.pinterest);
+
+      if (anySocial) {
+        setSocialStatus("Posting to social — hang tight.");
+        try {
+          const chosen: {
+            instagram?: { caption: string; hashtags: string };
+            facebook?: { caption: string; hashtags: string };
+            pinterest?: { caption: string; hashtags: string; boardName?: string };
+          } = {};
+          if (social.enabled.instagram)
+            chosen.instagram = social.captions.instagram;
+          if (social.enabled.facebook)
+            chosen.facebook = social.captions.facebook;
+          if (social.enabled.pinterest)
+            chosen.pinterest = {
+              ...social.captions.pinterest,
+              boardName: social.pinterestBoard ?? undefined,
+            };
+
+          const siteUrl =
+            process.env.NEXT_PUBLIC_SITE_URL ||
+            (typeof window !== "undefined" ? window.location.origin : "");
+          const postRes = await fetch("/api/admin/social/post-now", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              projectTitle: projectTitle.trim(),
+              projectUrl: `${siteUrl}/projects/${json.project.slug}`,
+              leadAssetId: social.leadAssetId ?? leadId,
+              extraAssetIds: social.extraAssetIds,
+              platforms: chosen,
+            }),
+          });
+          const postJson = (await postRes.json()) as {
+            ok?: boolean;
+            outcomes?: Array<{ platform: string; ok: boolean; error: string | null }>;
+            error?: string;
+          };
+          if (!postRes.ok || !postJson.ok) {
+            const failed =
+              postJson.outcomes
+                ?.filter((o) => !o.ok)
+                .map((o) => `${o.platform}: ${o.error ?? "failed"}`)
+                .join("; ") ?? postJson.error ?? "unknown";
+            setSocialStatus(
+              `Some posts failed — Tyler was notified. ${failed}. Check the Social Queue.`,
+            );
+          } else {
+            setSocialStatus("Posted to social.");
+          }
+        } catch (err) {
+          setSocialStatus(
+            `Social post error — Tyler was notified. ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+
+      router.push(`/projects/${json.project.slug}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Publish failed");
       setPublishing(false);
     }
-  }, [batchId, projectTitle, leadId, serviceSlug, areaSlug, internalTitle, internalClient, internalAddress, setCategoryHero, publishLive, router]);
+  }, [batchId, projectTitle, leadId, serviceSlug, areaSlug, internalTitle, internalClient, internalAddress, setCategoryHero, publishLive, router, social]);
 
   if (loading) {
     return (
@@ -536,6 +613,23 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
             </label>
           </div>
 
+          {/* Sprint 21.36 — Share to Social panel (opt-in) */}
+          {publishLive ? (
+            <ShareToSocialPanel
+              assets={assets.map((a) => ({
+                id: a.id,
+                secureUrl: a.secureUrl,
+                kind: a.kind,
+                alt: a.alt,
+              }))}
+              projectTitle={projectTitle}
+              serviceSlug={serviceSlug || null}
+              areaSlug={areaSlug || null}
+              value={social}
+              onChange={setSocial}
+            />
+          ) : null}
+
           <button
             type="button"
             onClick={() => void publish()}
@@ -550,10 +644,22 @@ export default function BatchPublishClient({ batchId }: { batchId: string }) {
             ) : (
               <>
                 <Check className="h-4 w-4" />
-                {publishLive ? "Publish Project" : "Save as Draft Project"}
+                {publishLive
+                  ? social.enabled.instagram ||
+                    social.enabled.facebook ||
+                    social.enabled.pinterest
+                    ? "Publish Project + Post to Social"
+                    : "Publish Project"
+                  : "Save as Draft Project"}
               </>
             )}
           </button>
+
+          {socialStatus ? (
+            <div className="rounded-lg border border-navy/20 bg-navy/5 p-3 text-sm text-navy">
+              {socialStatus}
+            </div>
+          ) : null}
 
           {error && (
             <div className="rounded-lg border border-red/30 bg-red/5 p-3 text-sm text-red">
