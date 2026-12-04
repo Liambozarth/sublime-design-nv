@@ -8,6 +8,7 @@ import {
   listRenderableOrphanAssets,
   listUploadBatchSummaries,
 } from "@/lib/projectRecords.server";
+import TodayFocusCard from "@/components/admin/TodayFocusCard";
 
 export const dynamic = "force-dynamic";
 
@@ -69,10 +70,14 @@ export default async function AdminPage() {
   return (
     <main className="bg-cream px-4 pb-16 pt-8 md:px-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mt-4 text-4xl text-charcoal">Portfolio Admin</h1>
-        <p className="font-ui mt-2 mb-4 text-sm text-gray-mid">
-          Choose the task you need right now, then jump into a focused workspace.
-        </p>
+        <h1 className="mt-4 text-3xl text-charcoal md:text-4xl">Dashboard</h1>
+
+        {/* Sprint 21.37 — Today focus card. Simple summary of what
+            needs you right now; collapses to "You're clear" when
+            nothing's pending. */}
+        <div className="mt-5">
+          <TodayFocusCard />
+        </div>
 
         {/* Sprint 21.18: Pending-review banner. Makes PENDING photos
             impossible to miss — they're not lost, just waiting to be

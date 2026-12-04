@@ -196,11 +196,18 @@ export function isValidBudget(value: string) {
 export function validateQuoteFields(fields: QuoteFormFields): QuoteFieldErrors {
   const errors: QuoteFieldErrors = {};
 
+  // Sprint 21.37 — shortened required set. Only the four fields Brandon
+  // actually needs to call back: first name, phone, what-they-want,
+  // and a short description. Everything else lives behind
+  // "Add more details" and stays optional.
   if (!fields.firstName.trim()) errors.firstName = "Please enter your first name.";
-  if (!fields.lastName.trim()) errors.lastName = "Please enter your last name.";
 
-  if (!fields.email) errors.email = "Please enter your email address.";
-  else if (!isValidEmail(fields.email)) errors.email = "Please enter a valid email address.";
+  // lastName moved to optional.
+
+  // Email is optional, but if entered it must be valid.
+  if (fields.email && !isValidEmail(fields.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
 
   if (!fields.phone) errors.phone = "Please enter a phone number.";
   else if (!isValidPhone(fields.phone)) errors.phone = "Please enter a valid phone number.";
@@ -208,8 +215,7 @@ export function validateQuoteFields(fields: QuoteFormFields): QuoteFieldErrors {
   if (!fields.service) errors.service = "Please select a service.";
   else if (!isValidService(fields.service)) errors.service = "Please select a valid service.";
 
-  if (!fields.location) errors.location = "Please enter your city, neighborhood, or area.";
-  else if (fields.location.length < 2) errors.location = "Please enter your city, neighborhood, or area.";
+  // Location (city) moved to optional.
 
   if (!fields.message) errors.message = "Please describe your project.";
   else if (fields.message.length < 20) errors.message = "Add a little more detail so we can quote accurately.";

@@ -534,7 +534,9 @@ export default async function ProjectDetailPage({ params }: Props) {
         testimonial={linkedTestimonial}
       />
 
-      {/* ── 1. Hero ──────────────────────────────────────────────────── */}
+      {/* Sprint 21.37 — photo-first layout matches the DB-linked path.
+          Eyebrow, Flagship chip, duplicate location/year removed.
+          Photos lead; metadata chips moved to the bottom below. */}
       <section className="mx-auto max-w-7xl px-4 md:px-8">
         <BreadcrumbTrail
           crumbs={[
@@ -543,19 +545,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             { label: project.title, href: `/projects/${project.slug}` },
           ]}
         />
-
-        <p className="font-ui text-sm uppercase tracking-[0.18em] text-red">
-          {serviceLabel} • {project.location.cityLabel}
-        </p>
-        {project.flagship ? (
-          <p className="mt-3 inline-flex rounded-full bg-cream px-3 py-1 font-ui text-[10px] uppercase tracking-[0.18em] text-red">
-            Flagship Project
-          </p>
-        ) : null}
-        <h1 className="mt-3 text-4xl text-charcoal md:text-5xl">{project.title}</h1>
-        <p className="mt-2 text-base text-gray-mid">
-          {project.location.cityLabel}, {project.location.state} &middot; {project.year}
-        </p>
+        <h1 className="mt-3 text-3xl text-charcoal md:text-4xl">{project.title}</h1>
 
         {heroImage ? (
           <figure className="mt-8">

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Custom Finish Carpentry Services | Sublime Design NV",
   description:
-    "Floating shelves, media walls, faux beams, barn doors, mantels, cabinets, and trim work designed and installed throughout Las Vegas Valley.",
+    "Floating shelves, media walls, faux beams, barn doors, custom cabinetry, and trim work designed and installed throughout Las Vegas Valley.",
   alternates: {
     canonical: buildFacetCanonical("/services"),
   },
@@ -97,20 +97,19 @@ export default async function ServicesIndexPage() {
     <main className="bg-white pb-24 pt-24">
       <LocalBusinessSchema />
 
-      {/* Header */}
+      {/* Sprint 21.37 — simplified header, same photo-first vibe as the
+          project pages. Eyebrow removed, copy trimmed. */}
       <section className="mx-auto max-w-7xl px-4 md:px-8">
-        <p className="font-ui text-sm uppercase tracking-widest text-red">Finish Carpentry</p>
-        <h1 className="mt-3 text-4xl text-charcoal md:text-5xl">Services</h1>
-        <p className="mt-4 max-w-3xl text-base text-gray-mid">
-          We design, build, and install premium finish carpentry throughout Las Vegas, Henderson,
-          Summerlin, and the surrounding valley. The service structure stays focused on the high-value
-          specialties homeowners ask for most.
+        <h1 className="text-3xl text-charcoal md:text-4xl">Services</h1>
+        <p className="mt-3 max-w-2xl text-base text-gray-mid">
+          Premium finish carpentry — designed, built, and installed across Las
+          Vegas Valley.
         </p>
       </section>
 
       {/* Service grid */}
-      <section className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mx-auto mt-8 max-w-7xl px-4 md:px-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {ACTIVE_SERVICES.map((service) => (
             <ServiceIndexCard
               key={service.slug}
@@ -120,10 +119,6 @@ export default async function ServicesIndexPage() {
             />
           ))}
         </div>
-        <p className="mt-8 max-w-3xl text-sm text-gray-mid">
-          Each service page links through to relevant project examples so homeowners in Las Vegas,
-          Henderson, and Summerlin can compare scope before requesting a quote.
-        </p>
       </section>
 
       <section className="mx-auto mt-12 max-w-7xl px-4 md:px-8">
@@ -131,12 +126,12 @@ export default async function ServicesIndexPage() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto mt-20 max-w-7xl px-4 md:px-8">
+      <section className="mx-auto mt-16 max-w-7xl px-4 md:px-8">
         <div className="rounded-xl bg-red px-6 py-10 text-white md:px-10">
-          <h2 className="text-3xl md:text-4xl">Not sure where to start?</h2>
+          <h2 className="text-2xl md:text-3xl">Not sure where to start?</h2>
           <p className="mt-3 max-w-2xl text-white/90">
-            Describe your project and we will help you figure out the right approach, scope,
-            and budget range before committing to anything.
+            Tell us about your project — we&apos;ll help you figure out the
+            right approach before you commit to anything.
           </p>
           <Link
             href="/quote"

@@ -675,9 +675,11 @@ export default function QuotePage() {
           />
           <input type="hidden" value={startedAt} readOnly />
 
-          {/* ── Section 1: Contact info ────────────────────────────────── */}
+          {/* ── Section 1: The short-form essentials ──────────────────── */}
+          {/* Sprint 21.37 — only 4 required fields. Everything else is
+              behind "Add more details" so homeowners can submit in 30s. */}
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <SectionLabel>Contact Info</SectionLabel>
+            <SectionLabel>The basics</SectionLabel>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div id="field-firstName">
@@ -701,49 +703,7 @@ export default function QuotePage() {
                 </div>
               </div>
 
-              <div id="field-lastName">
-                <label className="block text-sm font-medium text-charcoal">
-                  Last Name <span className="text-red">*</span>
-                </label>
-                <input
-                  ref={(node) => setFieldRef("lastName", node)}
-                  type="text"
-                  required
-                  autoComplete="family-name"
-                  value={form.lastName}
-                  onChange={(e) => set("lastName", e.target.value)}
-                  aria-invalid={Boolean(errors.lastName)}
-                  aria-describedby={errors.lastName ? "error-lastName" : undefined}
-                  className={inputClass(!!errors.lastName)}
-                  placeholder="Smith"
-                />
-                <div id="error-lastName">
-                  <FieldError msg={errors.lastName} />
-                </div>
-              </div>
-
-              <div id="field-email" className="sm:col-span-2">
-                <label className="block text-sm font-medium text-charcoal">
-                  Email <span className="text-red">*</span>
-                </label>
-                <input
-                  ref={(node) => setFieldRef("email", node)}
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={errors.email ? "error-email" : undefined}
-                  className={inputClass(!!errors.email)}
-                  placeholder="jane@example.com"
-                />
-                <div id="error-email">
-                  <FieldError msg={errors.email} />
-                </div>
-              </div>
-
-              <div id="field-phone" className="sm:col-span-2">
+              <div id="field-phone">
                 <label className="block text-sm font-medium text-charcoal">
                   Phone <span className="text-red">*</span>
                 </label>
@@ -762,42 +722,9 @@ export default function QuotePage() {
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
-                <div className="flex items-start gap-3">
-                  <input
-                    id="smsConsent"
-                    name="smsConsent"
-                    type="checkbox"
-                    checked={form.smsConsent}
-                    onChange={(e) => set("smsConsent", e.target.checked)}
-                    className="mt-1 h-4 w-4 flex-shrink-0 rounded border-gray-300 accent-red"
-                  />
-                  <p className="text-sm leading-6 text-charcoal">
-                    <label htmlFor="smsConsent" className="cursor-pointer">
-                      {SMS_CONSENT_TEXT_BEFORE_LINKS}
-                    </label>{" "}
-                    <Link href="/privacy" className="font-semibold text-red hover:underline">
-                      {SMS_CONSENT_PRIVACY_LABEL}
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/terms" className="font-semibold text-red hover:underline">
-                      {SMS_CONSENT_TERMS_LABEL}
-                    </Link>
-                    .
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ── Section 2: Project details ─────────────────────────────── */}
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <SectionLabel>Project Details</SectionLabel>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div id="field-service">
+              <div id="field-service" className="sm:col-span-2">
                 <label className="block text-sm font-medium text-charcoal">
-                  Service <span className="text-red">*</span>
+                  What do you want built? <span className="text-red">*</span>
                 </label>
                 <select
                   ref={(node) => setFieldRef("service", node)}
@@ -826,14 +753,131 @@ export default function QuotePage() {
                 </div>
               </div>
 
-              <div id="field-location">
+              <div id="field-message" className="sm:col-span-2">
                 <label className="block text-sm font-medium text-charcoal">
-                  Neighborhood / City <span className="text-red">*</span>
+                  Describe the project <span className="text-red">*</span>
+                </label>
+                <textarea
+                  ref={(node) => setFieldRef("message", node)}
+                  required
+                  rows={4}
+                  value={form.message}
+                  onChange={(e) => set("message", e.target.value)}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? "error-message" : "message-help"}
+                  className={inputClass(!!errors.message)}
+                  placeholder="A sentence or two is plenty. We'll follow up by phone to get the rest."
+                />
+                <div className="mt-1 flex items-center justify-between text-xs text-gray-mid" id="message-help">
+                  <span>A couple sentences is fine.</span>
+                  <span>{form.message.length}/2000</span>
+                </div>
+                <div id="error-message">
+                  <FieldError msg={errors.message} />
+                </div>
+              </div>
+
+              {/* SMS consent stays with the basics — carrier requirement */}
+              <div className="sm:col-span-2">
+                <div className="flex items-start gap-3">
+                  <input
+                    id="smsConsent"
+                    name="smsConsent"
+                    type="checkbox"
+                    checked={form.smsConsent}
+                    onChange={(e) => set("smsConsent", e.target.checked)}
+                    className="mt-1 h-4 w-4 flex-shrink-0 rounded border-gray-300 accent-red"
+                  />
+                  <p className="text-sm leading-6 text-charcoal">
+                    <label htmlFor="smsConsent" className="cursor-pointer">
+                      {SMS_CONSENT_TEXT_BEFORE_LINKS}
+                    </label>{" "}
+                    <Link href="/privacy" className="font-semibold text-red hover:underline">
+                      {SMS_CONSENT_PRIVACY_LABEL}
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/terms" className="font-semibold text-red hover:underline">
+                      {SMS_CONSENT_TERMS_LABEL}
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Section 2: Optional details ────────────────────────────── */}
+          {/* Collapsed by default. Sprint 21.37 — everything in here is
+              optional; homeowners can submit without touching it. */}
+          <details className="group rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <summary className="flex cursor-pointer list-none items-center justify-between">
+              <div>
+                <p className="font-ui text-xs uppercase tracking-widest text-red">
+                  Optional
+                </p>
+                <p className="mt-1 text-sm font-semibold text-charcoal">
+                  Add more details
+                </p>
+                <p className="mt-0.5 text-xs text-gray-mid">
+                  Last name, email, city, timeline, budget — none required.
+                </p>
+              </div>
+              <span className="font-ui ml-4 flex-shrink-0 rounded-full border border-gray-300 px-3 py-1 text-xs text-charcoal group-open:hidden">
+                Expand
+              </span>
+              <span className="font-ui ml-4 hidden flex-shrink-0 rounded-full border border-gray-300 px-3 py-1 text-xs text-charcoal group-open:inline">
+                Collapse
+              </span>
+            </summary>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div id="field-lastName">
+                <label className="block text-sm font-medium text-charcoal">
+                  Last Name
+                </label>
+                <input
+                  ref={(node) => setFieldRef("lastName", node)}
+                  type="text"
+                  autoComplete="family-name"
+                  value={form.lastName}
+                  onChange={(e) => set("lastName", e.target.value)}
+                  aria-invalid={Boolean(errors.lastName)}
+                  aria-describedby={errors.lastName ? "error-lastName" : undefined}
+                  className={inputClass(!!errors.lastName)}
+                  placeholder="Smith"
+                />
+                <div id="error-lastName">
+                  <FieldError msg={errors.lastName} />
+                </div>
+              </div>
+
+              <div id="field-email">
+                <label className="block text-sm font-medium text-charcoal">
+                  Email
+                </label>
+                <input
+                  ref={(node) => setFieldRef("email", node)}
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(e) => set("email", e.target.value)}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "error-email" : undefined}
+                  className={inputClass(!!errors.email)}
+                  placeholder="jane@example.com"
+                />
+                <div id="error-email">
+                  <FieldError msg={errors.email} />
+                </div>
+              </div>
+
+              <div id="field-location" className="sm:col-span-2">
+                <label className="block text-sm font-medium text-charcoal">
+                  Neighborhood / City
                 </label>
                 <input
                   ref={(node) => setFieldRef("location", node)}
                   type="text"
-                  required
                   value={form.location}
                   onChange={(e) => set("location", e.target.value)}
                   aria-invalid={Boolean(errors.location)}
@@ -875,32 +919,8 @@ export default function QuotePage() {
                   ))}
                 </select>
               </div>
-
-              <div id="field-message" className="sm:col-span-2">
-                <label className="block text-sm font-medium text-charcoal">
-                  Project Description <span className="text-red">*</span>
-                </label>
-                <textarea
-                  ref={(node) => setFieldRef("message", node)}
-                  required
-                  rows={5}
-                  value={form.message}
-                  onChange={(e) => set("message", e.target.value)}
-                  aria-invalid={Boolean(errors.message)}
-                  aria-describedby={errors.message ? "error-message" : "message-help"}
-                  className={inputClass(!!errors.message)}
-                  placeholder="Describe the room, scope, and any dimensions or details you have. The more context, the better."
-                />
-                <div className="mt-1 flex items-center justify-between text-xs text-gray-mid" id="message-help">
-                  <span>Helpful details: room, style, dimensions, and timing.</span>
-                  <span>{form.message.length}/2000</span>
-                </div>
-                <div id="error-message">
-                  <FieldError msg={errors.message} />
-                </div>
-              </div>
             </div>
-          </div>
+          </details>
 
           {/* ── Section 3: Photos ─────────────────────────────────────── */}
           <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
