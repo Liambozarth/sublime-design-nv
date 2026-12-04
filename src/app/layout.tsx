@@ -48,7 +48,12 @@ export const metadata: Metadata = {
     type: "website",
   },
   icons: {
+    // Sprint 21.39 — rebuilt from the real SDNV logo (navy bg, flag
+    // swoosh over SUBLIIME DESIGN wordmark). favicon-32.png is the
+    // sharp one Chrome shows in tabs; SVG is a small vector fallback.
     icon: [
+      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16.png", type: "image/png", sizes: "16x16" },
       { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/favicon.ico" },
     ],

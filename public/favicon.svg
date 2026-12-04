@@ -1,4 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SDNV favicon fallback. Browsers prefer favicon-32.png over this for
+     sharpness; this exists only for clients that insist on SVG. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#1B2A6B" rx="4"/>
-  <text x="16" y="23" text-anchor="middle" font-size="20" font-weight="bold" fill="#CC2027" font-family="Arial, sans-serif">S</text>
+  <rect width="32" height="32" fill="#1B2A6B" rx="5"/>
+  <!-- Red flag swoosh, simplified so it reads clean at 16px -->
+  <path d="M4 10 Q 16 2 28 10 L 28 14 Q 16 6 4 14 Z" fill="#CC2027"/>
+  <!-- White star -->
+  <path d="M16 18 l 1.6 4.9 h 5.1 l -4.1 3 1.6 4.9 -4.2 -3 -4.1 3 1.6 -4.9 -4.1 -3 h 5.1 Z" fill="#fff"/>
 </svg>
