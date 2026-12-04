@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import LicensesManager from "@/components/admin/LicensesManager";
+import SocialStatusCard from "@/components/admin/settings/SocialStatusCard";
 
 type Settings = {
   id: string;
@@ -457,23 +458,7 @@ export default function SettingsPage() {
               <VisibilityHint visible={settings.showSocialLinks} />
             </div>
 
-            <div className="rounded-xl border border-gray-warm bg-white p-5">
-              <SectionTitle>API Connections</SectionTitle>
-              <p className="mb-3 font-ui text-xs text-gray-mid">Connect accounts to enable posting. Managed in <a href="/admin/social?tab=settings" className="text-navy hover:text-red">Social → Settings</a>.</p>
-              <div className="space-y-2">
-                {[
-                  { label: "Instagram", platform: "instagram" },
-                  { label: "Facebook", platform: "facebook" },
-                  { label: "Pinterest", platform: "pinterest" },
-                  { label: "YouTube", platform: "youtube" },
-                ].map(({ label, platform }) => (
-                  <div key={platform} className="flex items-center justify-between rounded-lg border border-gray-warm px-4 py-3">
-                    <span className="font-ui text-sm text-charcoal">{label}</span>
-                    <a href="/admin/social?tab=settings" className="font-ui text-xs text-navy hover:text-red">Manage →</a>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <SocialStatusCard />
 
             <button type="button" onClick={() => void save()} disabled={isSaving} className="rounded-lg bg-navy px-6 py-2.5 font-ui text-sm text-white transition hover:bg-navy/90 disabled:opacity-50">
               {isSaving ? "Saving…" : "Save Profile URLs"}
